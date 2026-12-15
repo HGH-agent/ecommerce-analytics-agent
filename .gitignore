@@ -12,8 +12,9 @@ venv/
 .env.*
 !.env.example
 
-# 数据与产物
-data/
+# 数据与产物（data/dictionary.json 与 data/category_zh.csv 需要入库，只忽略原始 CSV）
+data/raw/
+build/
 reports/*.json
 *.db
 *.sqlite3

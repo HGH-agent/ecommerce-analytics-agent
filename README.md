@@ -55,8 +55,19 @@ ecommerce-analytics-agent/
 ├── README.md
 ├── docker-compose.yml          # 本地 PostgreSQL 16（pgvector）
 ├── pyproject.toml              # 依赖与工具配置
+├── data/
+│   ├── dictionary.json         # 数据字典 + 业务口径（唯一事实来源）
+│   └── category_zh.csv         # 葡语品类 → 中文名（draft，导入时校验）
+├── scripts/
+│   ├── gen_docs.py             # 由字典生成文档与 SQL 注释
+│   └── import_olist.py         # CSV 导入 PostgreSQL（支持 --dry-run）
+├── sql/
+│   ├── comments.sql            # 生成：表/字段 COMMENT
+│   └── indexes.sql             # 查询索引
+├── tests/                      # 离线测试（不依赖数据库）
 ├── docs/
 │   ├── architecture.md         # 六层结构与数据流
+│   ├── data-dictionary.md      # 生成：数据字典与业务口径
 │   ├── eval-protocol.md        # 评测集设计、标注口径、指标定义
 │   └── adr/                    # 架构决策记录
 │       ├── 0001-orchestration.md
@@ -71,7 +82,7 @@ ecommerce-analytics-agent/
 
 | 周 | 交付物 | 状态 |
 |---|---|---|
-| W1 | 数据集导入（Olist，约 10 万订单 / 9 表）、字段中文化、表结构注释、FastAPI 骨架 | ⬜ |
+| W1 | 数据集导入脚本、数据字典与业务口径、表结构注释、索引、只读角色 | 🚧 脚本与文档已就绪并通过离线测试（本机未连库执行） |
 | W2 | schema 导出、混合检索索引、检索接口（能对 20 个问题测表召回） | ⬜ |
 | W3 | SQL 生成与执行层、只读边界、意图路由 | ⬜ |
 | W4 | 自修复回路 + 错因分类记录 | ⬜ |
@@ -95,18 +106,37 @@ ecommerce-analytics-agent/
 
 完整定义见 [docs/eval-protocol.md](docs/eval-protocol.md)。
 
-## 快速开始（规划中）
+## 快速开始（数据层已可用；应用层随 W2—W3 提交）
 
 ```bash
-cp .env.example .env          # 填入模型 API Key（占位，见 .env 说明）
-docker compose up -d          # 启动 PostgreSQL 16 + pgvector
-# 应用层与数据导入脚本随 W1 提交
+pip install -e ".[dev]"
+
+# 1) 下载数据（约 120MB；CC BY-NC-SA 4.0，不随仓库分发）
+mkdir -p data/raw
+curl -L -o data/raw/olist.zip "https://www.kaggle.com/api/v1/datasets/download/olistbr/brazilian-ecommerce"
+unzip -j data/raw/olist.zip "*.csv" -d data/raw
+
+# 2) 只校验 CSV 并生成建表脚本（不连库、不需要 Docker）
+python scripts/import_olist.py --dry-run        # 产出 build/schema.sql
+
+# 3) 起库并导入（建议给 RO_PASSWORD 环境变量，避免密码进 shell 历史）
+cp .env.example .env
+docker compose up -d
+RO_PASSWORD='change-me' python scripts/import_olist.py --dsn postgresql://ecommerce:ecommerce_dev_pw@localhost:5432/ecommerce
+
+# 4) 自检
+python scripts/gen_docs.py --check
+pytest -q
 ```
+
+导入会做五件事：建表 → `COPY` 装载 → 回填品类中文名并列出未匹配品类 → 写字段 `COMMENT` → 建索引、只读角色（仅 `SELECT` + `statement_timeout=5s`）。
+改口径或补字段说明只改 `data/dictionary.json`，再跑 `python scripts/gen_docs.py` 重新生成 `docs/data-dictionary.md` 与 `sql/comments.sql`。
 
 ## 数据
 
-使用公开电商订单数据集（Olist 风格：约 10 万订单、9 张表，含订单、明细、商品、卖家、支付、评价）。
-导入前做两件事：字段中文化、按业务口径补字段注释。评测不洗掉空值与异常值——它们正是「结果校验」层存在的原因。
+使用公开电商订单数据集（Olist：约 10 万订单、9 张表，含订单、明细、商品、卖家、支付、评价）。
+字段中文名、业务口径（销售额、订单量、客单价、上周、环比、配送时长、延迟率、复购、差评率等 14 条）见 [docs/data-dictionary.md](docs/data-dictionary.md)。
+评测不洗掉空值与异常值——它们正是「结果校验」层存在的原因。
 
 ## 说明
 
