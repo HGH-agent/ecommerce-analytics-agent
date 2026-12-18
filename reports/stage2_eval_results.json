@@ -1,0 +1,1930 @@
+{
+  "meta": {
+    "generated_at": "2026-12-16 21:17:39",
+    "mode": "v2",
+    "confirm": true,
+    "llm_model": "qwen-plus",
+    "llm_light_model": "qwen-flash",
+    "max_repair_rounds": 3,
+    "tasks_file": "stage2_eval.jsonl"
+  },
+  "summary": {
+    "total": 20,
+    "v1_recall_at_5": 1.0,
+    "v1_full_recall_at_5": 1.0,
+    "v1_recall_at_3": 0.975,
+    "v1_full_recall_at_3": 0.9,
+    "v1_precision_at_5": 0.7575,
+    "avg_v1_tables": 3.2,
+    "v2_recall": 1.0,
+    "v2_full_recall": 1.0,
+    "v2_table_precision": 1.0,
+    "avg_v2_tables": 2.1,
+    "v2_fallbacks": 0,
+    "intent_accuracy": 1.0,
+    "execution_accuracy": 0.95,
+    "execution_accuracy_relaxed": 1.0,
+    "first_round_correct_rate": 1.0,
+    "avg_repair_rounds": 0.0,
+    "repaired_then_correct": 0,
+    "failed_queries": 0,
+    "avg_latency_ms": 10292.0,
+    "avg_latency_ok_ms": 10292.0,
+    "p95_latency_ms": 14117.9,
+    "attempt_error_types": {}
+  },
+  "records": [
+    {
+      "id": "Q01",
+      "question": "平台一共卖出了多少销售额？",
+      "intent_gold": "fact",
+      "intent_pred": "fact",
+      "intent_label": "事实查询",
+      "intent_ok": true,
+      "intent_method": "rule_default",
+      "gold_tables": [
+        "orders",
+        "order_items"
+      ],
+      "v1_tables": [
+        "orders",
+        "order_items",
+        "sellers"
+      ],
+      "v1_recall5": 1.0,
+      "v1_full5": true,
+      "v1_recall3": 1.0,
+      "v1_full3": true,
+      "v2_tables": [
+        "orders",
+        "order_items"
+      ],
+      "v2_recall": 1.0,
+      "v2_full": true,
+      "v2_mode": "v2",
+      "v2_confirm_selected": [
+        "orders",
+        "order_items"
+      ],
+      "v2_confirm_reason": "销售额由订单商品明细计算",
+      "v2_confirm_model": "qwen-flash",
+      "v2_error": null,
+      "status": "ok",
+      "path": "fact_query",
+      "exec_match": true,
+      "mismatch_reason": "ok",
+      "exec_match_relaxed": true,
+      "relaxed_reason": "ok",
+      "first_round_correct": true,
+      "repair_rounds": 0,
+      "attempt_errors": [],
+      "error_type": null,
+      "error_message": null,
+      "semantic_warnings": [],
+      "generated_sql": "SELECT ROUND(COALESCE(SUM(oi.price), 0), 2) AS sales_amount FROM orders o JOIN order_items oi ON oi.order_id = o.order_id WHERE o.order_status = 'delivered'",
+      "sql_explanation": "计算所有已送达订单的商品价格总和（不含运费），并四舍五入保留2位小数。",
+      "gold_sql": "SELECT ROUND(COALESCE(SUM(oi.price), 0), 2) AS sales_amount\nFROM orders o JOIN order_items oi ON oi.order_id = o.order_id\nWHERE o.order_status = 'delivered'",
+      "gold_columns": [
+        "sales_amount"
+      ],
+      "gen_columns": [
+        "sales_amount"
+      ],
+      "gold_row_count": 1,
+      "gen_row_count": 1,
+      "gold_rows_preview": [
+        [
+          13221498.11
+        ]
+      ],
+      "gen_rows_preview": [
+        [
+          13221498.11
+        ]
+      ],
+      "latency_ms": 8901.6,
+      "timings_ms": {
+        "intent_ms": 0.0,
+        "retrieval_ms": 0.0,
+        "generate_ms": 4130.9,
+        "execute_ms": 36.6,
+        "answer_ms": 0.0,
+        "total_ms": 4167.6
+      }
+    },
+    {
+      "id": "Q02",
+      "question": "有效订单的总GMV是多少？",
+      "intent_gold": "fact",
+      "intent_pred": "fact",
+      "intent_label": "事实查询",
+      "intent_ok": true,
+      "intent_method": "rule_default",
+      "gold_tables": [
+        "orders",
+        "order_items"
+      ],
+      "v1_tables": [
+        "orders",
+        "order_items",
+        "order_reviews",
+        "order_payments",
+        "customers"
+      ],
+      "v1_recall5": 1.0,
+      "v1_full5": true,
+      "v1_recall3": 1.0,
+      "v1_full3": true,
+      "v2_tables": [
+        "orders",
+        "order_items"
+      ],
+      "v2_recall": 1.0,
+      "v2_full": true,
+      "v2_mode": "v2",
+      "v2_confirm_selected": [
+        "orders",
+        "order_items"
+      ],
+      "v2_confirm_reason": "GMV由订单商品总价计算",
+      "v2_confirm_model": "qwen-flash",
+      "v2_error": null,
+      "status": "ok",
+      "path": "fact_query",
+      "exec_match": true,
+      "mismatch_reason": "ok",
+      "exec_match_relaxed": true,
+      "relaxed_reason": "ok",
+      "first_round_correct": true,
+      "repair_rounds": 0,
+      "attempt_errors": [],
+      "error_type": null,
+      "error_message": null,
+      "semantic_warnings": [],
+      "generated_sql": "SELECT ROUND(COALESCE(SUM(oi.price + oi.freight_value), 0), 2) AS gmv FROM orders o JOIN order_items oi ON oi.order_id = o.order_id WHERE o.order_status = 'delivered'",
+      "sql_explanation": "按业务口径，有效订单即 order_status = 'delivered' 的订单，GMV 为 price + freight_value 的总和，四舍五入保留两位小数。",
+      "gold_sql": "SELECT ROUND(COALESCE(SUM(oi.price + oi.freight_value), 0), 2) AS gmv\nFROM orders o JOIN order_items oi ON oi.order_id = o.order_id\nWHERE o.order_status = 'delivered'",
+      "gold_columns": [
+        "gmv"
+      ],
+      "gen_columns": [
+        "gmv"
+      ],
+      "gold_row_count": 1,
+      "gen_row_count": 1,
+      "gold_rows_preview": [
+        [
+          15419773.75
+        ]
+      ],
+      "gen_rows_preview": [
+        [
+          15419773.75
+        ]
+      ],
+      "latency_ms": 11979.3,
+      "timings_ms": {
+        "intent_ms": 0.0,
+        "retrieval_ms": 0.0,
+        "generate_ms": 3297.5,
+        "execute_ms": 35.8,
+        "answer_ms": 0.0,
+        "total_ms": 3333.4
+      }
+    },
+    {
+      "id": "Q03",
+      "question": "平台一共有多少笔有效订单？",
+      "intent_gold": "fact",
+      "intent_pred": "fact",
+      "intent_label": "事实查询",
+      "intent_ok": true,
+      "intent_method": "rule_default",
+      "gold_tables": [
+        "orders"
+      ],
+      "v1_tables": [
+        "orders",
+        "order_payments",
+        "customers",
+        "order_reviews",
+        "order_items"
+      ],
+      "v1_recall5": 1.0,
+      "v1_full5": true,
+      "v1_recall3": 1.0,
+      "v1_full3": true,
+      "v2_tables": [
+        "orders"
+      ],
+      "v2_recall": 1.0,
+      "v2_full": true,
+      "v2_mode": "v2",
+      "v2_confirm_selected": [
+        "orders"
+      ],
+      "v2_confirm_reason": "统计有效订单数需订单状态",
+      "v2_confirm_model": "qwen-flash",
+      "v2_error": null,
+      "status": "ok",
+      "path": "fact_query",
+      "exec_match": true,
+      "mismatch_reason": "ok",
+      "exec_match_relaxed": true,
+      "relaxed_reason": "ok",
+      "first_round_correct": true,
+      "repair_rounds": 0,
+      "attempt_errors": [],
+      "error_type": null,
+      "error_message": null,
+      "semantic_warnings": [],
+      "generated_sql": "SELECT COUNT(DISTINCT o.order_id) AS order_count FROM orders o WHERE o.order_status = 'delivered'",
+      "sql_explanation": "统计 orders 表中 order_status 为 'delivered' 的去重订单数，即有效订单总量。",
+      "gold_sql": "SELECT COUNT(DISTINCT o.order_id) AS order_count\nFROM orders o WHERE o.order_status = 'delivered'",
+      "gold_columns": [
+        "order_count"
+      ],
+      "gen_columns": [
+        "order_count"
+      ],
+      "gold_row_count": 1,
+      "gen_row_count": 1,
+      "gold_rows_preview": [
+        [
+          96478
+        ]
+      ],
+      "gen_rows_preview": [
+        [
+          96478
+        ]
+      ],
+      "latency_ms": 7880.9,
+      "timings_ms": {
+        "intent_ms": 0.0,
+        "retrieval_ms": 0.0,
+        "generate_ms": 3092.2,
+        "execute_ms": 40.7,
+        "answer_ms": 0.0,
+        "total_ms": 3133.0
+      }
+    },
+    {
+      "id": "Q04",
+      "question": "平均每单金额（客单价）是多少？",
+      "intent_gold": "fact",
+      "intent_pred": "fact",
+      "intent_label": "事实查询",
+      "intent_ok": true,
+      "intent_method": "rule_default",
+      "gold_tables": [
+        "orders",
+        "order_items"
+      ],
+      "v1_tables": [
+        "order_items",
+        "orders",
+        "order_payments"
+      ],
+      "v1_recall5": 1.0,
+      "v1_full5": true,
+      "v1_recall3": 1.0,
+      "v1_full3": true,
+      "v2_tables": [
+        "order_items",
+        "orders"
+      ],
+      "v2_recall": 1.0,
+      "v2_full": true,
+      "v2_mode": "v2",
+      "v2_confirm_selected": [
+        "order_items",
+        "orders"
+      ],
+      "v2_confirm_reason": "计算客单价需订单与商品明细",
+      "v2_confirm_model": "qwen-flash",
+      "v2_error": null,
+      "status": "ok",
+      "path": "fact_query",
+      "exec_match": true,
+      "mismatch_reason": "ok",
+      "exec_match_relaxed": true,
+      "relaxed_reason": "ok",
+      "first_round_correct": true,
+      "repair_rounds": 0,
+      "attempt_errors": [],
+      "error_type": null,
+      "error_message": null,
+      "semantic_warnings": [],
+      "generated_sql": "SELECT ROUND(SUM(oi.price + oi.freight_value) / NULLIF(COUNT(DISTINCT o.order_id), 0), 2) AS avg_order_value FROM orders o JOIN order_items oi ON oi.order_id = o.order_id WHERE o.order_status = 'delivered'",
+      "sql_explanation": "按业务口径，客单价=GMV÷订单量，GMV为order_items.price+freight_value之和，订单量为delivered状态下的去重order_id数量。",
+      "gold_sql": "SELECT ROUND(SUM(oi.price + oi.freight_value) / NULLIF(COUNT(DISTINCT o.order_id), 0), 2) AS avg_order_value\nFROM orders o JOIN order_items oi ON oi.order_id = o.order_id\nWHERE o.order_status = 'delivered'",
+      "gold_columns": [
+        "avg_order_value"
+      ],
+      "gen_columns": [
+        "avg_order_value"
+      ],
+      "gold_row_count": 1,
+      "gen_row_count": 1,
+      "gold_rows_preview": [
+        [
+          159.83
+        ]
+      ],
+      "gen_rows_preview": [
+        [
+          159.83
+        ]
+      ],
+      "latency_ms": 9351.4,
+      "timings_ms": {
+        "intent_ms": 0.0,
+        "retrieval_ms": 0.0,
+        "generate_ms": 5155.9,
+        "execute_ms": 88.3,
+        "answer_ms": 0.0,
+        "total_ms": 5244.2
+      }
+    },
+    {
+      "id": "Q05",
+      "question": "全部订单的取消率是多少？",
+      "intent_gold": "fact",
+      "intent_pred": "fact",
+      "intent_label": "事实查询",
+      "intent_ok": true,
+      "intent_method": "rule_default",
+      "gold_tables": [
+        "orders"
+      ],
+      "v1_tables": [
+        "orders",
+        "order_reviews",
+        "order_payments",
+        "customers",
+        "order_items"
+      ],
+      "v1_recall5": 1.0,
+      "v1_full5": true,
+      "v1_recall3": 1.0,
+      "v1_full3": true,
+      "v2_tables": [
+        "orders"
+      ],
+      "v2_recall": 1.0,
+      "v2_full": true,
+      "v2_mode": "v2",
+      "v2_confirm_selected": [
+        "orders"
+      ],
+      "v2_confirm_reason": "取消率需订单状态统计",
+      "v2_confirm_model": "qwen-flash",
+      "v2_error": null,
+      "status": "ok",
+      "path": "fact_query",
+      "exec_match": true,
+      "mismatch_reason": "ok",
+      "exec_match_relaxed": true,
+      "relaxed_reason": "ok",
+      "first_round_correct": true,
+      "repair_rounds": 0,
+      "attempt_errors": [],
+      "error_type": null,
+      "error_message": null,
+      "semantic_warnings": [],
+      "generated_sql": "SELECT ROUND(COUNT(*) FILTER (WHERE order_status = 'canceled')::numeric / NULLIF(COUNT(*), 0) * 100, 2) AS cancel_rate_pct FROM orders",
+      "sql_explanation": "直接计算 orders 表中 status 为 'canceled' 的订单数占全部订单数的百分比，按全局口径要求保留 2 位小数。",
+      "gold_sql": "SELECT ROUND(COUNT(*) FILTER (WHERE order_status = 'canceled')::numeric / NULLIF(COUNT(*), 0) * 100, 2) AS cancel_rate_pct\nFROM orders",
+      "gold_columns": [
+        "cancel_rate_pct"
+      ],
+      "gen_columns": [
+        "cancel_rate_pct"
+      ],
+      "gold_row_count": 1,
+      "gen_row_count": 1,
+      "gold_rows_preview": [
+        [
+          0.63
+        ]
+      ],
+      "gen_rows_preview": [
+        [
+          0.63
+        ]
+      ],
+      "latency_ms": 7347.0,
+      "timings_ms": {
+        "intent_ms": 0.0,
+        "retrieval_ms": 0.0,
+        "generate_ms": 3344.7,
+        "execute_ms": 21.5,
+        "answer_ms": 0.0,
+        "total_ms": 3366.3
+      }
+    },
+    {
+      "id": "Q06",
+      "question": "平均评分和差评率分别是多少？",
+      "intent_gold": "fact",
+      "intent_pred": "fact",
+      "intent_label": "事实查询",
+      "intent_ok": true,
+      "intent_method": "rule_default",
+      "gold_tables": [
+        "orders",
+        "order_reviews"
+      ],
+      "v1_tables": [
+        "order_reviews",
+        "orders"
+      ],
+      "v1_recall5": 1.0,
+      "v1_full5": true,
+      "v1_recall3": 1.0,
+      "v1_full3": true,
+      "v2_tables": [
+        "order_reviews",
+        "orders"
+      ],
+      "v2_recall": 1.0,
+      "v2_full": true,
+      "v2_mode": "v2",
+      "v2_confirm_selected": [
+        "order_reviews"
+      ],
+      "v2_confirm_reason": "评分和差评率需从评价表直接计算",
+      "v2_confirm_model": "qwen-flash",
+      "v2_error": null,
+      "status": "ok",
+      "path": "fact_query",
+      "exec_match": true,
+      "mismatch_reason": "ok",
+      "exec_match_relaxed": true,
+      "relaxed_reason": "ok",
+      "first_round_correct": true,
+      "repair_rounds": 0,
+      "attempt_errors": [],
+      "error_type": null,
+      "error_message": null,
+      "semantic_warnings": [],
+      "generated_sql": "SELECT ROUND(AVG(r.review_score), 2) AS avg_review_score, ROUND(COUNT(*) FILTER (WHERE r.review_score <= 2)::numeric / NULLIF(COUNT(*), 0) * 100, 2) AS bad_review_rate_pct FROM orders o JOIN order_reviews r ON r.order_id = o.order_id WHERE o.order_status = 'delivered'",
+      "sql_explanation": "按业务口径，对已送达订单（order_status = 'delivered'）关联的评价记录计算平均评分和差评率（评分≤2的评价占比），结果四舍五入保留2位小数。",
+      "gold_sql": "SELECT ROUND(AVG(r.review_score), 2) AS avg_review_score,\n       ROUND(COUNT(*) FILTER (WHERE r.review_score <= 2)::numeric / NULLIF(COUNT(*), 0) * 100, 2) AS bad_review_rate_pct\nFROM orders o JOIN order_reviews r ON r.order_id = o.order_id\nWHERE o.order_status = 'delivered'",
+      "gold_columns": [
+        "avg_review_score",
+        "bad_review_rate_pct"
+      ],
+      "gen_columns": [
+        "avg_review_score",
+        "bad_review_rate_pct"
+      ],
+      "gold_row_count": 1,
+      "gen_row_count": 1,
+      "gold_rows_preview": [
+        [
+          4.16,
+          12.81
+        ]
+      ],
+      "gen_rows_preview": [
+        [
+          4.16,
+          12.81
+        ]
+      ],
+      "latency_ms": 9792.7,
+      "timings_ms": {
+        "intent_ms": 0.0,
+        "retrieval_ms": 0.0,
+        "generate_ms": 5039.9,
+        "execute_ms": 49.9,
+        "answer_ms": 0.0,
+        "total_ms": 5089.9
+      }
+    },
+    {
+      "id": "Q07",
+      "question": "准时送达率和平均配送时长是多少？",
+      "intent_gold": "fact",
+      "intent_pred": "fact",
+      "intent_label": "事实查询",
+      "intent_ok": true,
+      "intent_method": "rule_default",
+      "gold_tables": [
+        "orders"
+      ],
+      "v1_tables": [
+        "orders"
+      ],
+      "v1_recall5": 1.0,
+      "v1_full5": true,
+      "v1_recall3": 1.0,
+      "v1_full3": true,
+      "v2_tables": [
+        "orders"
+      ],
+      "v2_recall": 1.0,
+      "v2_full": true,
+      "v2_mode": "v2",
+      "v2_confirm_selected": [
+        "orders"
+      ],
+      "v2_confirm_reason": "准时送达率和配送时长需订单时间节点字段",
+      "v2_confirm_model": "qwen-flash",
+      "v2_error": null,
+      "status": "ok",
+      "path": "fact_query",
+      "exec_match": true,
+      "mismatch_reason": "ok",
+      "exec_match_relaxed": true,
+      "relaxed_reason": "ok",
+      "first_round_correct": true,
+      "repair_rounds": 0,
+      "attempt_errors": [],
+      "error_type": null,
+      "error_message": null,
+      "semantic_warnings": [],
+      "generated_sql": "SELECT ROUND(COUNT(*) FILTER (WHERE o.order_delivered_customer_date::date <= o.order_estimated_delivery_date::date)::numeric / NULLIF(COUNT(*) FILTER (WHERE o.order_delivered_customer_date IS NOT NULL), 0) * 100, 2) AS on_time_rate_pct, ROUND(AVG(EXTRACT(EPOCH FROM (o.order_delivered_customer_date - o.order_purchase_timestamp)) / 86400), 2) AS avg_delivery_days FROM orders o WHERE o.order_status = 'delivered' AND o.order_delivered_customer_date IS NOT NULL",
+      "sql_explanation": "按业务口径计算准时送达率（实际送达日期≤预计送达日期的订单占比）和平均配送时长（下单到实际送达的平均天数），仅统计已送达且实际送达时间非空的订单。",
+      "gold_sql": "SELECT ROUND(COUNT(*) FILTER (WHERE o.order_delivered_customer_date::date <= o.order_estimated_delivery_date::date)::numeric\n             / NULLIF(COUNT(*) FILTER (WHERE o.order_delivered_customer_date IS NOT NULL), 0) * 100, 2) AS on_time_rate_pct,\n       ROUND(AVG(EXTRACT(EPOCH FROM (o.order_delivered_customer_date - o.order_purchase_timestamp)) / 86400), 2) AS avg_delivery_days\nFROM orders o\nWHERE o.order_status = 'delivered' AND o.order_delivered_customer_date IS NOT NULL",
+      "gold_columns": [
+        "on_time_rate_pct",
+        "avg_delivery_days"
+      ],
+      "gen_columns": [
+        "on_time_rate_pct",
+        "avg_delivery_days"
+      ],
+      "gold_row_count": 1,
+      "gen_row_count": 1,
+      "gold_rows_preview": [
+        [
+          93.23,
+          12.56
+        ]
+      ],
+      "gen_rows_preview": [
+        [
+          93.23,
+          12.56
+        ]
+      ],
+      "latency_ms": 7720.4,
+      "timings_ms": {
+        "intent_ms": 0.0,
+        "retrieval_ms": 0.0,
+        "generate_ms": 5043.0,
+        "execute_ms": 25.4,
+        "answer_ms": 0.0,
+        "total_ms": 5068.5
+      }
+    },
+    {
+      "id": "Q08",
+      "question": "运费总额占GMV的比例是多少？",
+      "intent_gold": "fact",
+      "intent_pred": "fact",
+      "intent_label": "事实查询",
+      "intent_ok": true,
+      "intent_method": "rule_default",
+      "gold_tables": [
+        "orders",
+        "order_items"
+      ],
+      "v1_tables": [
+        "order_items",
+        "orders"
+      ],
+      "v1_recall5": 1.0,
+      "v1_full5": true,
+      "v1_recall3": 1.0,
+      "v1_full3": true,
+      "v2_tables": [
+        "order_items",
+        "orders"
+      ],
+      "v2_recall": 1.0,
+      "v2_full": true,
+      "v2_mode": "v2",
+      "v2_confirm_selected": [
+        "order_items"
+      ],
+      "v2_confirm_reason": "运费总额与GMV均来自order_items",
+      "v2_confirm_model": "qwen-flash",
+      "v2_error": null,
+      "status": "ok",
+      "path": "fact_query",
+      "exec_match": false,
+      "mismatch_reason": "列数不一致（标准 1 列，生成 2 列）",
+      "exec_match_relaxed": true,
+      "relaxed_reason": "projection_match(多出列: freight_total)",
+      "first_round_correct": true,
+      "repair_rounds": 0,
+      "attempt_errors": [],
+      "error_type": null,
+      "error_message": null,
+      "semantic_warnings": [],
+      "generated_sql": "SELECT ROUND(COALESCE(SUM(oi.freight_value), 0), 2) AS freight_total, ROUND(SUM(oi.freight_value) / NULLIF(SUM(oi.price + oi.freight_value), 0) * 100, 2) AS freight_ratio_pct FROM orders o JOIN order_items oi ON oi.order_id = o.order_id WHERE o.order_status = 'delivered'",
+      "sql_explanation": "直接计算运费总额及占GMV的百分比，严格遵循口径：仅统计已送达订单，GMV=price+freight_value，运费占比=freight_value/GMV*100，金额和百分比均按要求四舍五入。",
+      "gold_sql": "SELECT ROUND(SUM(oi.freight_value) / NULLIF(SUM(oi.price + oi.freight_value), 0) * 100, 2) AS freight_ratio_pct\nFROM orders o JOIN order_items oi ON oi.order_id = o.order_id\nWHERE o.order_status = 'delivered'",
+      "gold_columns": [
+        "freight_ratio_pct"
+      ],
+      "gen_columns": [
+        "freight_total",
+        "freight_ratio_pct"
+      ],
+      "gold_row_count": 1,
+      "gen_row_count": 1,
+      "gold_rows_preview": [
+        [
+          14.26
+        ]
+      ],
+      "gen_rows_preview": [
+        [
+          2198275.64,
+          14.26
+        ]
+      ],
+      "latency_ms": 8273.7,
+      "timings_ms": {
+        "intent_ms": 0.0,
+        "retrieval_ms": 0.0,
+        "generate_ms": 4722.7,
+        "execute_ms": 37.9,
+        "answer_ms": 0.0,
+        "total_ms": 4760.6
+      }
+    },
+    {
+      "id": "Q09",
+      "question": "2018年8月信用卡支付的支付金额是多少？",
+      "intent_gold": "fact",
+      "intent_pred": "fact",
+      "intent_label": "事实查询",
+      "intent_ok": true,
+      "intent_method": "rule_default",
+      "gold_tables": [
+        "orders",
+        "order_payments"
+      ],
+      "v1_tables": [
+        "order_payments",
+        "orders",
+        "order_items"
+      ],
+      "v1_recall5": 1.0,
+      "v1_full5": true,
+      "v1_recall3": 1.0,
+      "v1_full3": true,
+      "v2_tables": [
+        "order_payments",
+        "orders"
+      ],
+      "v2_recall": 1.0,
+      "v2_full": true,
+      "v2_mode": "v2",
+      "v2_confirm_selected": [
+        "order_payments"
+      ],
+      "v2_confirm_reason": "信用卡支付金额需从order_payments中获取",
+      "v2_confirm_model": "qwen-flash",
+      "v2_error": null,
+      "status": "ok",
+      "path": "fact_query",
+      "exec_match": true,
+      "mismatch_reason": "ok",
+      "exec_match_relaxed": true,
+      "relaxed_reason": "ok",
+      "first_round_correct": true,
+      "repair_rounds": 0,
+      "attempt_errors": [],
+      "error_type": null,
+      "error_message": null,
+      "semantic_warnings": [],
+      "generated_sql": "SELECT ROUND(SUM(p.payment_value), 2) AS payment_amount FROM orders o JOIN order_payments p ON p.order_id = o.order_id WHERE o.order_status = 'delivered' AND p.payment_type = 'credit_card' AND o.order_purchase_timestamp >= TIMESTAMP '2018-08-01 00:00:00' AND o.order_purchase_timestamp < TIMESTAMP '2018-09-01 00:00:00'",
+      "sql_explanation": "计算2018年8月有效订单中信用卡支付方式的总支付金额，按业务口径过滤已送达订单并限定时间范围。",
+      "gold_sql": "SELECT ROUND(COALESCE(SUM(p.payment_value), 0), 2) AS payment_amount\nFROM orders o JOIN order_payments p ON p.order_id = o.order_id\nWHERE o.order_status = 'delivered'\n  AND p.payment_type = 'credit_card'\n  AND o.order_purchase_timestamp >= TIMESTAMP '2018-08-01 00:00:00'\n  AND o.order_purchase_timestamp <  TIMESTAMP '2018-09-01 00:00:00'",
+      "gold_columns": [
+        "payment_amount"
+      ],
+      "gen_columns": [
+        "payment_amount"
+      ],
+      "gold_row_count": 1,
+      "gen_row_count": 1,
+      "gold_rows_preview": [
+        [
+          781936.25
+        ]
+      ],
+      "gen_rows_preview": [
+        [
+          781936.25
+        ]
+      ],
+      "latency_ms": 12828.4,
+      "timings_ms": {
+        "intent_ms": 0.0,
+        "retrieval_ms": 0.0,
+        "generate_ms": 7637.0,
+        "execute_ms": 41.7,
+        "answer_ms": 0.0,
+        "total_ms": 7678.7
+      }
+    },
+    {
+      "id": "Q10",
+      "question": "2018年8月销售额最高的10个品类是哪些？",
+      "intent_gold": "fact",
+      "intent_pred": "fact",
+      "intent_label": "事实查询",
+      "intent_ok": true,
+      "intent_method": "rule_default",
+      "gold_tables": [
+        "orders",
+        "order_items",
+        "products",
+        "category_translation"
+      ],
+      "v1_tables": [
+        "order_items",
+        "products",
+        "category_translation",
+        "orders"
+      ],
+      "v1_recall5": 1.0,
+      "v1_full5": true,
+      "v1_recall3": 0.75,
+      "v1_full3": false,
+      "v2_tables": [
+        "order_items",
+        "products",
+        "category_translation",
+        "orders"
+      ],
+      "v2_recall": 1.0,
+      "v2_full": true,
+      "v2_mode": "v2",
+      "v2_confirm_selected": [
+        "order_items",
+        "products",
+        "category_translation"
+      ],
+      "v2_confirm_reason": "计算销售额需商品和品类",
+      "v2_confirm_model": "qwen-flash",
+      "v2_error": null,
+      "status": "ok",
+      "path": "fact_query",
+      "exec_match": true,
+      "mismatch_reason": "ok",
+      "exec_match_relaxed": true,
+      "relaxed_reason": "ok",
+      "first_round_correct": true,
+      "repair_rounds": 0,
+      "attempt_errors": [],
+      "error_type": null,
+      "error_message": null,
+      "semantic_warnings": [],
+      "generated_sql": "SELECT COALESCE(t.product_category_name_english, p.product_category_name, 'unknown') AS category, ROUND(SUM(oi.price), 2) AS sales_amount FROM orders o JOIN order_items oi ON oi.order_id = o.order_id JOIN products p ON p.product_id = oi.product_id LEFT JOIN category_translation t ON t.product_category_name = p.product_category_name WHERE o.order_status = 'delivered' AND o.order_purchase_timestamp >= TIMESTAMP '2018-08-01 00:00:00' AND o.order_purchase_timestamp < TIMESTAMP '2018-09-01 00:00:00' GROUP BY 1 ORDER BY sales_amount DESC, category LIMIT 10",
+      "sql_explanation": "按2018年8月已送达订单聚合各品类销售额，使用COALESCE取英文品类名并回退，金额四舍五入保留2位小数，取Top10。",
+      "gold_sql": "SELECT COALESCE(t.product_category_name_english, p.product_category_name, 'unknown') AS category,\n       ROUND(SUM(oi.price), 2) AS sales_amount\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.order_id\nJOIN products p ON p.product_id = oi.product_id\nLEFT JOIN category_translation t ON t.product_category_name = p.product_category_name\nWHERE o.order_status = 'delivered'\n  AND o.order_purchase_timestamp >= TIMESTAMP '2018-08-01 00:00:00'\n  AND o.order_purchase_timestamp <  TIMESTAMP '2018-09-01 00:00:00'\nGROUP BY 1\nORDER BY sales_amount DESC, category\nLIMIT 10",
+      "gold_columns": [
+        "category",
+        "sales_amount"
+      ],
+      "gen_columns": [
+        "category",
+        "sales_amount"
+      ],
+      "gold_row_count": 10,
+      "gen_row_count": 10,
+      "gold_rows_preview": [
+        [
+          "health_beauty",
+          119391.01
+        ],
+        [
+          "watches_gifts",
+          69767.06
+        ],
+        [
+          "bed_bath_table",
+          60891.09
+        ],
+        [
+          "housewares",
+          58763.36
+        ],
+        [
+          "sports_leisure",
+          50860.18
+        ]
+      ],
+      "gen_rows_preview": [
+        [
+          "health_beauty",
+          119391.01
+        ],
+        [
+          "watches_gifts",
+          69767.06
+        ],
+        [
+          "bed_bath_table",
+          60891.09
+        ],
+        [
+          "housewares",
+          58763.36
+        ],
+        [
+          "sports_leisure",
+          50860.18
+        ]
+      ],
+      "latency_ms": 9592.6,
+      "timings_ms": {
+        "intent_ms": 0.0,
+        "retrieval_ms": 0.0,
+        "generate_ms": 6302.1,
+        "execute_ms": 30.1,
+        "answer_ms": 0.0,
+        "total_ms": 6332.3
+      }
+    },
+    {
+      "id": "Q11",
+      "question": "订单量最多的10个客户州是哪些？",
+      "intent_gold": "fact",
+      "intent_pred": "fact",
+      "intent_label": "事实查询",
+      "intent_ok": true,
+      "intent_method": "rule_default",
+      "gold_tables": [
+        "orders",
+        "customers"
+      ],
+      "v1_tables": [
+        "orders",
+        "customers",
+        "order_reviews",
+        "order_items",
+        "order_payments"
+      ],
+      "v1_recall5": 1.0,
+      "v1_full5": true,
+      "v1_recall3": 1.0,
+      "v1_full3": true,
+      "v2_tables": [
+        "orders",
+        "customers"
+      ],
+      "v2_recall": 1.0,
+      "v2_full": true,
+      "v2_mode": "v2",
+      "v2_confirm_selected": [
+        "orders",
+        "customers"
+      ],
+      "v2_confirm_reason": "订单量统计需订单与客户州信息",
+      "v2_confirm_model": "qwen-flash",
+      "v2_error": null,
+      "status": "ok",
+      "path": "fact_query",
+      "exec_match": true,
+      "mismatch_reason": "ok",
+      "exec_match_relaxed": true,
+      "relaxed_reason": "ok",
+      "first_round_correct": true,
+      "repair_rounds": 0,
+      "attempt_errors": [],
+      "error_type": null,
+      "error_message": null,
+      "semantic_warnings": [],
+      "generated_sql": "SELECT c.customer_state, COUNT(DISTINCT o.order_id) AS order_count FROM orders o JOIN customers c ON c.customer_id = o.customer_id WHERE o.order_status = 'delivered' GROUP BY c.customer_state ORDER BY order_count DESC, c.customer_state LIMIT 10",
+      "sql_explanation": "按客户州分组统计已送达订单的去重订单数，并取前10名。",
+      "gold_sql": "SELECT c.customer_state, COUNT(DISTINCT o.order_id) AS order_count\nFROM orders o JOIN customers c ON c.customer_id = o.customer_id\nWHERE o.order_status = 'delivered'\nGROUP BY c.customer_state\nORDER BY order_count DESC, c.customer_state\nLIMIT 10",
+      "gold_columns": [
+        "customer_state",
+        "order_count"
+      ],
+      "gen_columns": [
+        "customer_state",
+        "order_count"
+      ],
+      "gold_row_count": 10,
+      "gen_row_count": 10,
+      "gold_rows_preview": [
+        [
+          "SP",
+          40501
+        ],
+        [
+          "RJ",
+          12350
+        ],
+        [
+          "MG",
+          11354
+        ],
+        [
+          "RS",
+          5345
+        ],
+        [
+          "PR",
+          4923
+        ]
+      ],
+      "gen_rows_preview": [
+        [
+          "SP",
+          40501
+        ],
+        [
+          "RJ",
+          12350
+        ],
+        [
+          "MG",
+          11354
+        ],
+        [
+          "RS",
+          5345
+        ],
+        [
+          "PR",
+          4923
+        ]
+      ],
+      "latency_ms": 8704.2,
+      "timings_ms": {
+        "intent_ms": 0.0,
+        "retrieval_ms": 0.0,
+        "generate_ms": 3127.4,
+        "execute_ms": 165.2,
+        "answer_ms": 0.0,
+        "total_ms": 3292.7
+      }
+    },
+    {
+      "id": "Q12",
+      "question": "2018年8月销售额最高的10个卖家分别来自哪个州？",
+      "intent_gold": "fact",
+      "intent_pred": "fact",
+      "intent_label": "事实查询",
+      "intent_ok": true,
+      "intent_method": "rule_default",
+      "gold_tables": [
+        "orders",
+        "order_items",
+        "sellers"
+      ],
+      "v1_tables": [
+        "order_items",
+        "sellers",
+        "orders",
+        "customers"
+      ],
+      "v1_recall5": 1.0,
+      "v1_full5": true,
+      "v1_recall3": 1.0,
+      "v1_full3": true,
+      "v2_tables": [
+        "sellers",
+        "order_items",
+        "orders"
+      ],
+      "v2_recall": 1.0,
+      "v2_full": true,
+      "v2_mode": "v2",
+      "v2_confirm_selected": [
+        "sellers",
+        "order_items",
+        "orders"
+      ],
+      "v2_confirm_reason": "需seller_state和销售额，通过orders关联order_items",
+      "v2_confirm_model": "qwen-flash",
+      "v2_error": null,
+      "status": "ok",
+      "path": "fact_query",
+      "exec_match": true,
+      "mismatch_reason": "ok",
+      "exec_match_relaxed": true,
+      "relaxed_reason": "ok",
+      "first_round_correct": true,
+      "repair_rounds": 0,
+      "attempt_errors": [],
+      "error_type": null,
+      "error_message": null,
+      "semantic_warnings": [],
+      "generated_sql": "SELECT oi.seller_id, s.seller_state, ROUND(SUM(oi.price), 2) AS sales_amount FROM orders o JOIN order_items oi ON oi.order_id = o.order_id JOIN sellers s ON s.seller_id = oi.seller_id WHERE o.order_status = 'delivered' AND o.order_purchase_timestamp >= TIMESTAMP '2018-08-01 00:00:00' AND o.order_purchase_timestamp < TIMESTAMP '2018-09-01 00:00:00' GROUP BY oi.seller_id, s.seller_state ORDER BY sales_amount DESC, oi.seller_id LIMIT 10;",
+      "sql_explanation": "查询2018年8月销售额最高的10个卖家及其所在州，通过orders、order_items和sellers三表连接，按seller_id和seller_state分组聚合销售额（price之和），并按销售额降序取前10。",
+      "gold_sql": "SELECT oi.seller_id, s.seller_state, ROUND(SUM(oi.price), 2) AS sales_amount\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.order_id\nJOIN sellers s ON s.seller_id = oi.seller_id\nWHERE o.order_status = 'delivered'\n  AND o.order_purchase_timestamp >= TIMESTAMP '2018-08-01 00:00:00'\n  AND o.order_purchase_timestamp <  TIMESTAMP '2018-09-01 00:00:00'\nGROUP BY oi.seller_id, s.seller_state\nORDER BY sales_amount DESC, oi.seller_id\nLIMIT 10",
+      "gold_columns": [
+        "seller_id",
+        "seller_state",
+        "sales_amount"
+      ],
+      "gen_columns": [
+        "seller_id",
+        "seller_state",
+        "sales_amount"
+      ],
+      "gold_row_count": 10,
+      "gen_row_count": 10,
+      "gold_rows_preview": [
+        [
+          "1025f0e2d44d7041d6cf58b6550e0bfa",
+          "SP",
+          16791.6
+        ],
+        [
+          "53243585a1d6dc2643021fd1853d8905",
+          "BA",
+          15758.0
+        ],
+        [
+          "4869f7a5dfa277a7dca6462dcf3b52b2",
+          "SP",
+          14429.4
+        ],
+        [
+          "6560211a19b47992c3666cc44a7e94c0",
+          "SP",
+          13169.0
+        ],
+        [
+          "6061155addc1e54b4cfb51c1c2a32ad8",
+          "SP",
+          11203.5
+        ]
+      ],
+      "gen_rows_preview": [
+        [
+          "1025f0e2d44d7041d6cf58b6550e0bfa",
+          "SP",
+          16791.6
+        ],
+        [
+          "53243585a1d6dc2643021fd1853d8905",
+          "BA",
+          15758.0
+        ],
+        [
+          "4869f7a5dfa277a7dca6462dcf3b52b2",
+          "SP",
+          14429.4
+        ],
+        [
+          "6560211a19b47992c3666cc44a7e94c0",
+          "SP",
+          13169.0
+        ],
+        [
+          "6061155addc1e54b4cfb51c1c2a32ad8",
+          "SP",
+          11203.5
+        ]
+      ],
+      "latency_ms": 9543.9,
+      "timings_ms": {
+        "intent_ms": 0.0,
+        "retrieval_ms": 0.0,
+        "generate_ms": 6572.7,
+        "execute_ms": 25.2,
+        "answer_ms": 0.0,
+        "total_ms": 6597.9
+      }
+    },
+    {
+      "id": "Q13",
+      "question": "上月销售额是多少？",
+      "intent_gold": "fact",
+      "intent_pred": "fact",
+      "intent_label": "事实查询",
+      "intent_ok": true,
+      "intent_method": "rule_default",
+      "gold_tables": [
+        "orders",
+        "order_items"
+      ],
+      "v1_tables": [
+        "orders",
+        "order_items"
+      ],
+      "v1_recall5": 1.0,
+      "v1_full5": true,
+      "v1_recall3": 1.0,
+      "v1_full3": true,
+      "v2_tables": [
+        "orders",
+        "order_items"
+      ],
+      "v2_recall": 1.0,
+      "v2_full": true,
+      "v2_mode": "v2",
+      "v2_confirm_selected": [
+        "orders",
+        "order_items"
+      ],
+      "v2_confirm_reason": "销售额需订单与商品明细关联计算",
+      "v2_confirm_model": "qwen-flash",
+      "v2_error": null,
+      "status": "ok",
+      "path": "fact_query",
+      "exec_match": true,
+      "mismatch_reason": "ok",
+      "exec_match_relaxed": true,
+      "relaxed_reason": "ok",
+      "first_round_correct": true,
+      "repair_rounds": 0,
+      "attempt_errors": [],
+      "error_type": null,
+      "error_message": null,
+      "semantic_warnings": [],
+      "generated_sql": "WITH base AS (SELECT MAX(order_purchase_timestamp)::date AS d FROM orders WHERE order_status = 'delivered')\nSELECT ROUND(COALESCE(SUM(oi.price), 0), 2) AS sales_amount\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.order_id\nCROSS JOIN base b\nWHERE o.order_status = 'delivered'\n  AND o.order_purchase_timestamp >= date_trunc('month', b.d) - interval '1 month'\n  AND o.order_purchase_timestamp < date_trunc('month', b.d);",
+      "sql_explanation": "使用基准日计算上月时间范围（上月1日00:00:00至本月1日00:00:00），聚合已送达订单的商品价格总和并四舍五入保留2位小数。",
+      "gold_sql": "WITH base AS (SELECT MAX(order_purchase_timestamp)::date AS d FROM orders WHERE order_status = 'delivered')\nSELECT ROUND(COALESCE(SUM(oi.price), 0), 2) AS sales_amount\nFROM orders o JOIN order_items oi ON oi.order_id = o.order_id CROSS JOIN base b\nWHERE o.order_status = 'delivered'\n  AND o.order_purchase_timestamp >= date_trunc('month', b.d) - interval '1 month'\n  AND o.order_purchase_timestamp <  date_trunc('month', b.d)",
+      "gold_columns": [
+        "sales_amount"
+      ],
+      "gen_columns": [
+        "sales_amount"
+      ],
+      "gold_row_count": 1,
+      "gen_row_count": 1,
+      "gold_rows_preview": [
+        [
+          867953.46
+        ]
+      ],
+      "gen_rows_preview": [
+        [
+          867953.46
+        ]
+      ],
+      "latency_ms": 8646.9,
+      "timings_ms": {
+        "intent_ms": 0.0,
+        "retrieval_ms": 0.0,
+        "generate_ms": 4991.6,
+        "execute_ms": 27.1,
+        "answer_ms": 0.0,
+        "total_ms": 5018.8
+      }
+    },
+    {
+      "id": "Q14",
+      "question": "上周的订单量是多少？",
+      "intent_gold": "fact",
+      "intent_pred": "fact",
+      "intent_label": "事实查询",
+      "intent_ok": true,
+      "intent_method": "rule_default",
+      "gold_tables": [
+        "orders"
+      ],
+      "v1_tables": [
+        "orders",
+        "order_reviews",
+        "customers",
+        "order_items",
+        "order_payments"
+      ],
+      "v1_recall5": 1.0,
+      "v1_full5": true,
+      "v1_recall3": 1.0,
+      "v1_full3": true,
+      "v2_tables": [
+        "orders"
+      ],
+      "v2_recall": 1.0,
+      "v2_full": true,
+      "v2_mode": "v2",
+      "v2_confirm_selected": [
+        "orders"
+      ],
+      "v2_confirm_reason": "订单量直接由orders表统计",
+      "v2_confirm_model": "qwen-flash",
+      "v2_error": null,
+      "status": "ok",
+      "path": "fact_query",
+      "exec_match": true,
+      "mismatch_reason": "ok",
+      "exec_match_relaxed": true,
+      "relaxed_reason": "ok",
+      "first_round_correct": true,
+      "repair_rounds": 0,
+      "attempt_errors": [],
+      "error_type": null,
+      "error_message": null,
+      "semantic_warnings": [],
+      "generated_sql": "WITH base AS (SELECT MAX(order_purchase_timestamp)::date AS d FROM orders WHERE order_status = 'delivered') SELECT COUNT(DISTINCT o.order_id) AS order_count FROM orders o CROSS JOIN base b WHERE o.order_status = 'delivered' AND o.order_purchase_timestamp >= date_trunc('week', b.d) - interval '7 days' AND o.order_purchase_timestamp < date_trunc('week', b.d)",
+      "sql_explanation": "按业务口径，统计上周（基准日所在自然周的上一周）已送达订单的去重订单量。",
+      "gold_sql": "WITH base AS (SELECT MAX(order_purchase_timestamp)::date AS d FROM orders WHERE order_status = 'delivered')\nSELECT COUNT(DISTINCT o.order_id) AS order_count\nFROM orders o CROSS JOIN base b\nWHERE o.order_status = 'delivered'\n  AND o.order_purchase_timestamp >= date_trunc('week', b.d) - interval '7 days'\n  AND o.order_purchase_timestamp <  date_trunc('week', b.d)",
+      "gold_columns": [
+        "order_count"
+      ],
+      "gen_columns": [
+        "order_count"
+      ],
+      "gold_row_count": 1,
+      "gen_row_count": 1,
+      "gold_rows_preview": [
+        [
+          1054
+        ]
+      ],
+      "gen_rows_preview": [
+        [
+          1054
+        ]
+      ],
+      "latency_ms": 6489.6,
+      "timings_ms": {
+        "intent_ms": 0.0,
+        "retrieval_ms": 0.0,
+        "generate_ms": 3535.1,
+        "execute_ms": 12.2,
+        "answer_ms": 0.0,
+        "total_ms": 3547.3
+      }
+    },
+    {
+      "id": "Q15",
+      "question": "近30天的GMV是多少？",
+      "intent_gold": "fact",
+      "intent_pred": "fact",
+      "intent_label": "事实查询",
+      "intent_ok": true,
+      "intent_method": "rule_default",
+      "gold_tables": [
+        "orders",
+        "order_items"
+      ],
+      "v1_tables": [
+        "orders",
+        "order_items"
+      ],
+      "v1_recall5": 1.0,
+      "v1_full5": true,
+      "v1_recall3": 1.0,
+      "v1_full3": true,
+      "v2_tables": [
+        "orders",
+        "order_items"
+      ],
+      "v2_recall": 1.0,
+      "v2_full": true,
+      "v2_mode": "v2",
+      "v2_confirm_selected": [
+        "orders",
+        "order_items"
+      ],
+      "v2_confirm_reason": "GMV由订单商品总价计算，需订单和商品明细",
+      "v2_confirm_model": "qwen-flash",
+      "v2_error": null,
+      "status": "ok",
+      "path": "fact_query",
+      "exec_match": true,
+      "mismatch_reason": "ok",
+      "exec_match_relaxed": true,
+      "relaxed_reason": "ok",
+      "first_round_correct": true,
+      "repair_rounds": 0,
+      "attempt_errors": [],
+      "error_type": null,
+      "error_message": null,
+      "semantic_warnings": [],
+      "generated_sql": "WITH base AS (SELECT MAX(order_purchase_timestamp)::date AS d FROM orders WHERE order_status = 'delivered') SELECT ROUND(COALESCE(SUM(oi.price + oi.freight_value), 0), 2) AS gmv FROM orders o JOIN order_items oi ON oi.order_id = o.order_id CROSS JOIN base b WHERE o.order_status = 'delivered' AND o.order_purchase_timestamp >= b.d - interval '29 days' AND o.order_purchase_timestamp < b.d + interval '1 day'",
+      "sql_explanation": "计算近30天（含基准日的最近30个自然日）已送达订单的GMV，即商品价格与运费之和的总和，并四舍五入保留2位小数。",
+      "gold_sql": "WITH base AS (SELECT MAX(order_purchase_timestamp)::date AS d FROM orders WHERE order_status = 'delivered')\nSELECT ROUND(COALESCE(SUM(oi.price + oi.freight_value), 0), 2) AS gmv\nFROM orders o JOIN order_items oi ON oi.order_id = o.order_id CROSS JOIN base b\nWHERE o.order_status = 'delivered'\n  AND o.order_purchase_timestamp >= b.d - interval '29 days'\n  AND o.order_purchase_timestamp <  b.d + interval '1 day'",
+      "gold_columns": [
+        "gmv"
+      ],
+      "gen_columns": [
+        "gmv"
+      ],
+      "gold_row_count": 1,
+      "gen_row_count": 1,
+      "gold_rows_preview": [
+        [
+          1038259.9
+        ]
+      ],
+      "gen_rows_preview": [
+        [
+          1038259.9
+        ]
+      ],
+      "latency_ms": 13296.3,
+      "timings_ms": {
+        "intent_ms": 0.0,
+        "retrieval_ms": 0.0,
+        "generate_ms": 9993.3,
+        "execute_ms": 21.4,
+        "answer_ms": 0.0,
+        "total_ms": 10014.8
+      }
+    },
+    {
+      "id": "Q16",
+      "question": "2018年1月到8月每个月的销售额趋势如何？",
+      "intent_gold": "trend",
+      "intent_pred": "trend",
+      "intent_label": "趋势对比",
+      "intent_ok": true,
+      "intent_method": "rule",
+      "gold_tables": [
+        "orders",
+        "order_items"
+      ],
+      "v1_tables": [
+        "orders",
+        "order_items"
+      ],
+      "v1_recall5": 1.0,
+      "v1_full5": true,
+      "v1_recall3": 1.0,
+      "v1_full3": true,
+      "v2_tables": [
+        "orders",
+        "order_items"
+      ],
+      "v2_recall": 1.0,
+      "v2_full": true,
+      "v2_mode": "v2",
+      "v2_confirm_selected": [
+        "orders",
+        "order_items"
+      ],
+      "v2_confirm_reason": "计算销售额需订单和商品明细",
+      "v2_confirm_model": "qwen-flash",
+      "v2_error": null,
+      "status": "ok",
+      "path": "trend_compare",
+      "exec_match": true,
+      "mismatch_reason": "ok",
+      "exec_match_relaxed": true,
+      "relaxed_reason": "ok",
+      "first_round_correct": true,
+      "repair_rounds": 0,
+      "attempt_errors": [],
+      "error_type": null,
+      "error_message": null,
+      "semantic_warnings": [],
+      "generated_sql": "SELECT date_trunc('month', o.order_purchase_timestamp)::date AS month,\n       ROUND(COALESCE(SUM(oi.price), 0), 2) AS sales_amount\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.order_id\nWHERE o.order_status = 'delivered'\n  AND o.order_purchase_timestamp >= TIMESTAMP '2018-01-01 00:00:00'\n  AND o.order_purchase_timestamp < TIMESTAMP '2018-09-01 00:00:00'\nGROUP BY 1\nORDER BY 1;",
+      "sql_explanation": "按月聚合2018年1月至8月已送达订单的商品价格总和（销售额），使用date_trunc('month')提取月份，结果按时间升序排列。",
+      "gold_sql": "SELECT date_trunc('month', o.order_purchase_timestamp)::date AS month,\n       ROUND(COALESCE(SUM(oi.price), 0), 2) AS sales_amount\nFROM orders o JOIN order_items oi ON oi.order_id = o.order_id\nWHERE o.order_status = 'delivered'\n  AND o.order_purchase_timestamp >= TIMESTAMP '2018-01-01 00:00:00'\n  AND o.order_purchase_timestamp <  TIMESTAMP '2018-09-01 00:00:00'\nGROUP BY 1\nORDER BY 1",
+      "gold_columns": [
+        "month",
+        "sales_amount"
+      ],
+      "gen_columns": [
+        "month",
+        "sales_amount"
+      ],
+      "gold_row_count": 8,
+      "gen_row_count": 8,
+      "gold_rows_preview": [
+        [
+          "2018-01-01",
+          924645.0
+        ],
+        [
+          "2018-02-01",
+          826437.13
+        ],
+        [
+          "2018-03-01",
+          953356.25
+        ],
+        [
+          "2018-04-01",
+          973534.09
+        ],
+        [
+          "2018-05-01",
+          977544.69
+        ]
+      ],
+      "gen_rows_preview": [
+        [
+          "2018-01-01",
+          924645.0
+        ],
+        [
+          "2018-02-01",
+          826437.13
+        ],
+        [
+          "2018-03-01",
+          953356.25
+        ],
+        [
+          "2018-04-01",
+          973534.09
+        ],
+        [
+          "2018-05-01",
+          977544.69
+        ]
+      ],
+      "latency_ms": 8841.7,
+      "timings_ms": {
+        "intent_ms": 0.0,
+        "retrieval_ms": 0.0,
+        "generate_ms": 6452.5,
+        "execute_ms": 49.8,
+        "answer_ms": 0.0,
+        "total_ms": 6502.4
+      }
+    },
+    {
+      "id": "Q17",
+      "question": "2018年8月销售额环比增长了多少？",
+      "intent_gold": "trend",
+      "intent_pred": "trend",
+      "intent_label": "趋势对比",
+      "intent_ok": true,
+      "intent_method": "rule",
+      "gold_tables": [
+        "orders",
+        "order_items"
+      ],
+      "v1_tables": [
+        "orders",
+        "order_items"
+      ],
+      "v1_recall5": 1.0,
+      "v1_full5": true,
+      "v1_recall3": 1.0,
+      "v1_full3": true,
+      "v2_tables": [
+        "orders",
+        "order_items"
+      ],
+      "v2_recall": 1.0,
+      "v2_full": true,
+      "v2_mode": "v2",
+      "v2_confirm_selected": [
+        "orders",
+        "order_items"
+      ],
+      "v2_confirm_reason": "计算销售额需订单和商品明细",
+      "v2_confirm_model": "qwen-flash",
+      "v2_error": null,
+      "status": "ok",
+      "path": "trend_compare",
+      "exec_match": true,
+      "mismatch_reason": "ok",
+      "exec_match_relaxed": true,
+      "relaxed_reason": "ok",
+      "first_round_correct": true,
+      "repair_rounds": 0,
+      "attempt_errors": [],
+      "error_type": null,
+      "error_message": null,
+      "semantic_warnings": [],
+      "generated_sql": "WITH monthly AS (\n    SELECT date_trunc('month', o.order_purchase_timestamp)::date AS month,\n           SUM(oi.price) AS sales_amount\n    FROM orders o\n    JOIN order_items oi ON oi.order_id = o.order_id\n    WHERE o.order_status = 'delivered'\n      AND o.order_purchase_timestamp >= TIMESTAMP '2018-07-01 00:00:00'\n      AND o.order_purchase_timestamp <  TIMESTAMP '2018-09-01 00:00:00'\n    GROUP BY 1\n),\ncur AS (SELECT sales_amount FROM monthly WHERE month = DATE '2018-08-01'),\nprev AS (SELECT sales_amount FROM monthly WHERE month = DATE '2018-07-01')\nSELECT ROUND((SELECT sales_amount FROM cur), 2) AS current_sales,\n       ROUND((SELECT sales_amount FROM prev), 2) AS previous_sales,\n       ROUND(((SELECT sales_amount FROM cur) - (SELECT sales_amount FROM prev))\n             / NULLIF((SELECT sales_amount FROM prev), 0) * 100, 2) AS mom_pct;",
+      "sql_explanation": "按自然月聚合2018年7月和8月的有效订单销售额，计算8月环比增长率（(8月销售额-7月销售额)/7月销售额*100%），金额四舍五入保留2位小数，百分比保留2位小数。",
+      "gold_sql": "WITH monthly AS (\n    SELECT date_trunc('month', o.order_purchase_timestamp)::date AS month, SUM(oi.price) AS sales_amount\n    FROM orders o JOIN order_items oi ON oi.order_id = o.order_id\n    WHERE o.order_status = 'delivered'\n      AND o.order_purchase_timestamp >= TIMESTAMP '2018-07-01 00:00:00'\n      AND o.order_purchase_timestamp <  TIMESTAMP '2018-09-01 00:00:00'\n    GROUP BY 1\n),\ncur AS (SELECT sales_amount FROM monthly WHERE month = DATE '2018-08-01'),\nprev AS (SELECT sales_amount FROM monthly WHERE month = DATE '2018-07-01')\nSELECT ROUND((SELECT sales_amount FROM cur), 2) AS current_sales,\n       ROUND((SELECT sales_amount FROM prev), 2) AS previous_sales,\n       ROUND(((SELECT sales_amount FROM cur) - (SELECT sales_amount FROM prev))\n             / NULLIF((SELECT sales_amount FROM prev), 0) * 100, 2) AS mom_pct",
+      "gold_columns": [
+        "current_sales",
+        "previous_sales",
+        "mom_pct"
+      ],
+      "gen_columns": [
+        "current_sales",
+        "previous_sales",
+        "mom_pct"
+      ],
+      "gold_row_count": 1,
+      "gen_row_count": 1,
+      "gold_rows_preview": [
+        [
+          838576.64,
+          867953.46,
+          -3.38
+        ]
+      ],
+      "gen_rows_preview": [
+        [
+          838576.64,
+          867953.46,
+          -3.38
+        ]
+      ],
+      "latency_ms": 11501.1,
+      "timings_ms": {
+        "intent_ms": 0.0,
+        "retrieval_ms": 0.0,
+        "generate_ms": 8476.0,
+        "execute_ms": 31.2,
+        "answer_ms": 0.0,
+        "total_ms": 8507.3
+      }
+    },
+    {
+      "id": "Q18",
+      "question": "2018年8月销售额同比变化是多少？",
+      "intent_gold": "trend",
+      "intent_pred": "trend",
+      "intent_label": "趋势对比",
+      "intent_ok": true,
+      "intent_method": "rule",
+      "gold_tables": [
+        "orders",
+        "order_items"
+      ],
+      "v1_tables": [
+        "orders",
+        "order_items"
+      ],
+      "v1_recall5": 1.0,
+      "v1_full5": true,
+      "v1_recall3": 1.0,
+      "v1_full3": true,
+      "v2_tables": [
+        "orders",
+        "order_items"
+      ],
+      "v2_recall": 1.0,
+      "v2_full": true,
+      "v2_mode": "v2",
+      "v2_confirm_selected": [
+        "orders",
+        "order_items"
+      ],
+      "v2_confirm_reason": "计算销售额需订单和商品明细",
+      "v2_confirm_model": "qwen-flash",
+      "v2_error": null,
+      "status": "ok",
+      "path": "trend_compare",
+      "exec_match": true,
+      "mismatch_reason": "ok",
+      "exec_match_relaxed": true,
+      "relaxed_reason": "ok",
+      "first_round_correct": true,
+      "repair_rounds": 0,
+      "attempt_errors": [],
+      "error_type": null,
+      "error_message": null,
+      "semantic_warnings": [],
+      "generated_sql": "WITH cur AS (\n    SELECT SUM(oi.price) AS v\n    FROM orders o\n    JOIN order_items oi ON oi.order_id = o.order_id\n    WHERE o.order_status = 'delivered'\n      AND o.order_purchase_timestamp >= TIMESTAMP '2018-08-01 00:00:00'\n      AND o.order_purchase_timestamp < TIMESTAMP '2018-09-01 00:00:00'\n),\nly AS (\n    SELECT SUM(oi.price) AS v\n    FROM orders o\n    JOIN order_items oi ON oi.order_id = o.order_id\n    WHERE o.order_status = 'delivered'\n      AND o.order_purchase_timestamp >= TIMESTAMP '2017-08-01 00:00:00'\n      AND o.order_purchase_timestamp < TIMESTAMP '2017-09-01 00:00:00'\n)\nSELECT ROUND(cur.v, 2) AS current_sales,\n       ROUND(ly.v, 2) AS last_year_sales,\n       ROUND((cur.v - ly.v) / NULLIF(ly.v, 0) * 100, 2) AS yoy_pct\nFROM cur CROSS JOIN ly;",
+      "sql_explanation": "按2018年8月与2017年8月销售额对比计算同比变化，使用两个CTE分别聚合当期和去年同期的SUM(order_items.price)，再计算差值占比。",
+      "gold_sql": "WITH cur AS (\n    SELECT SUM(oi.price) AS v FROM orders o JOIN order_items oi ON oi.order_id = o.order_id\n    WHERE o.order_status = 'delivered'\n      AND o.order_purchase_timestamp >= TIMESTAMP '2018-08-01 00:00:00'\n      AND o.order_purchase_timestamp <  TIMESTAMP '2018-09-01 00:00:00'\n),\nly AS (\n    SELECT SUM(oi.price) AS v FROM orders o JOIN order_items oi ON oi.order_id = o.order_id\n    WHERE o.order_status = 'delivered'\n      AND o.order_purchase_timestamp >= TIMESTAMP '2017-08-01 00:00:00'\n      AND o.order_purchase_timestamp <  TIMESTAMP '2017-09-01 00:00:00'\n)\nSELECT ROUND(cur.v, 2) AS current_sales,\n       ROUND(ly.v, 2) AS last_year_sales,\n       ROUND((cur.v - ly.v) / NULLIF(ly.v, 0) * 100, 2) AS yoy_pct\nFROM cur CROSS JOIN ly",
+      "gold_columns": [
+        "current_sales",
+        "last_year_sales",
+        "yoy_pct"
+      ],
+      "gen_columns": [
+        "current_sales",
+        "last_year_sales",
+        "yoy_pct"
+      ],
+      "gold_row_count": 1,
+      "gen_row_count": 1,
+      "gold_rows_preview": [
+        [
+          838576.64,
+          554699.7,
+          51.18
+        ]
+      ],
+      "gen_rows_preview": [
+        [
+          838576.64,
+          554699.7,
+          51.18
+        ]
+      ],
+      "latency_ms": 18453.8,
+      "timings_ms": {
+        "intent_ms": 0.0,
+        "retrieval_ms": 0.0,
+        "generate_ms": 8264.5,
+        "execute_ms": 35.7,
+        "answer_ms": 0.0,
+        "total_ms": 8300.3
+      }
+    },
+    {
+      "id": "Q19",
+      "question": "2018年8月相比7月，销售额的变化主要是哪些品类造成的？",
+      "intent_gold": "attribution",
+      "intent_pred": "attribution",
+      "intent_label": "归因分析",
+      "intent_ok": true,
+      "intent_method": "rule",
+      "gold_tables": [
+        "orders",
+        "order_items",
+        "products",
+        "category_translation"
+      ],
+      "v1_tables": [
+        "order_items",
+        "category_translation",
+        "products",
+        "orders"
+      ],
+      "v1_recall5": 1.0,
+      "v1_full5": true,
+      "v1_recall3": 0.75,
+      "v1_full3": false,
+      "v2_tables": [
+        "order_items",
+        "products",
+        "category_translation",
+        "orders"
+      ],
+      "v2_recall": 1.0,
+      "v2_full": true,
+      "v2_mode": "v2",
+      "v2_confirm_selected": [
+        "order_items",
+        "products",
+        "category_translation",
+        "orders"
+      ],
+      "v2_confirm_reason": "计算品类销售额变化需订单商品与品类信息",
+      "v2_confirm_model": "qwen-flash",
+      "v2_error": null,
+      "status": "ok",
+      "path": "attribution_analysis",
+      "exec_match": true,
+      "mismatch_reason": "ok",
+      "exec_match_relaxed": true,
+      "relaxed_reason": "ok",
+      "first_round_correct": true,
+      "repair_rounds": 0,
+      "attempt_errors": [],
+      "error_type": null,
+      "error_message": null,
+      "semantic_warnings": [],
+      "generated_sql": "WITH cur AS (\n    SELECT COALESCE(t.product_category_name_english, p.product_category_name, 'unknown') AS member, NULL AS label, SUM(oi.price) AS value\n    FROM orders o JOIN order_items oi ON oi.order_id = o.order_id JOIN products p ON p.product_id = oi.product_id LEFT JOIN category_translation t ON t.product_category_name = p.product_category_name\n    WHERE o.order_status = 'delivered' AND o.order_purchase_timestamp >= %s AND o.order_purchase_timestamp < %s\n    GROUP BY COALESCE(t.product_category_name_english, p.product_category_name, 'unknown')\n),\nbase AS (\n    SELECT COALESCE(t.product_category_name_english, p.product_category_name, 'unknown') AS member, NULL AS label, SUM(oi.price) AS value\n    FROM orders o JOIN order_items oi ON oi.order_id = o.order_id JOIN products p ON p.product_id = oi.product_id LEFT JOIN category_translation t ON t.product_category_name = p.product_category_name\n    WHERE o.order_status = 'delivered' AND o.order_purchase_timestamp >= %s AND o.order_purchase_timestamp < %s\n    GROUP BY COALESCE(t.product_category_name_english, p.product_category_name, 'unknown')\n),\njoined AS (\n    SELECT COALESCE(cur.member, base.member) AS member,\n           COALESCE(cur.label, base.label) AS label,\n           COALESCE(base.value, 0) AS previous_value,\n           COALESCE(cur.value, 0) AS current_value,\n           COALESCE(cur.value, 0) - COALESCE(base.value, 0) AS delta\n    FROM cur\n    FULL OUTER JOIN base ON cur.member = base.member\n)\nSELECT member,\n       label,\n       previous_value,\n       current_value,\n       delta,\n       SUM(delta) OVER () AS sum_delta,\n       COUNT(*) OVER () AS member_count\nFROM joined\nORDER BY ABS(delta) DESC, member",
+      "sql_explanation": "阶段 3 归因引擎按维度切片生成贡献分解 SQL（共 3 条，完整 SQL 与返回行数见 output.sqls / output.row_counts）",
+      "gold_sql": "WITH base AS (\n    SELECT COALESCE(t.product_category_name_english, p.product_category_name, 'unknown') AS category,\n           SUM(oi.price) FILTER (WHERE o.order_purchase_timestamp >= TIMESTAMP '2018-07-01 00:00:00'\n                                   AND o.order_purchase_timestamp <  TIMESTAMP '2018-08-01 00:00:00') AS jul_sales,\n           SUM(oi.price) FILTER (WHERE o.order_purchase_timestamp >= TIMESTAMP '2018-08-01 00:00:00'\n                                   AND o.order_purchase_timestamp <  TIMESTAMP '2018-09-01 00:00:00') AS aug_sales\n    FROM orders o\n    JOIN order_items oi ON oi.order_id = o.order_id\n    JOIN products p ON p.product_id = oi.product_id\n    LEFT JOIN category_translation t ON t.product_category_name = p.product_category_name\n    WHERE o.order_status = 'delivered'\n      AND o.order_purchase_timestamp >= TIMESTAMP '2018-07-01 00:00:00'\n      AND o.order_purchase_timestamp <  TIMESTAMP '2018-09-01 00:00:00'\n    GROUP BY 1\n),\ndelta AS (\n    SELECT category, COALESCE(jul_sales, 0) AS jul_sales, COALESCE(aug_sales, 0) AS aug_sales,\n           COALESCE(aug_sales, 0) - COALESCE(jul_sales, 0) AS delta\n    FROM base\n)\nSELECT category,\n       ROUND(jul_sales, 2) AS previous_sales,\n       ROUND(aug_sales, 2) AS current_sales,\n       ROUND(delta, 2) AS delta,\n       ROUND(delta / NULLIF(SUM(delta) OVER (), 0) * 100, 2) AS contribution_pct\nFROM delta\nORDER BY ABS(delta) DESC, category\nLIMIT 10",
+      "gold_columns": [
+        "category",
+        "previous_sales",
+        "current_sales",
+        "delta",
+        "contribution_pct"
+      ],
+      "gen_columns": [
+        "category",
+        "previous_value",
+        "current_value",
+        "delta",
+        "contribution_pct"
+      ],
+      "gold_row_count": 10,
+      "gen_row_count": 10,
+      "gold_rows_preview": [
+        [
+          "watches_gifts",
+          95164.79,
+          69767.06,
+          -25397.73,
+          86.46
+        ],
+        [
+          "health_beauty",
+          103524.22,
+          119391.01,
+          15866.79,
+          -54.01
+        ],
+        [
+          "telephony",
+          26492.68,
+          36572.91,
+          10080.23,
+          -34.31
+        ],
+        [
+          "garden_tools",
+          25639.88,
+          16314.7,
+          -9325.18,
+          31.74
+        ],
+        [
+          "construction_tools_construction",
+          15237.47,
+          22917.16,
+          7679.69,
+          -26.14
+        ]
+      ],
+      "gen_rows_preview": [
+        [
+          "watches_gifts",
+          95164.79,
+          69767.06,
+          -25397.73,
+          86.46
+        ],
+        [
+          "health_beauty",
+          103524.22,
+          119391.01,
+          15866.79,
+          -54.01
+        ],
+        [
+          "telephony",
+          26492.68,
+          36572.91,
+          10080.23,
+          -34.31
+        ],
+        [
+          "garden_tools",
+          25639.88,
+          16314.7,
+          -9325.18,
+          31.74
+        ],
+        [
+          "construction_tools_construction",
+          15237.47,
+          22917.16,
+          7679.69,
+          -26.14
+        ]
+      ],
+      "latency_ms": 12575.6,
+      "timings_ms": {
+        "intent_ms": 0.0,
+        "retrieval_ms": 0.0,
+        "attribution_ms": 204.3,
+        "advice_ms": 8993.8,
+        "answer_ms": 8993.8,
+        "total_ms": 9198.2
+      }
+    },
+    {
+      "id": "Q20",
+      "question": "2018年8月相比7月，各州销售额的变化量和贡献度排名（前10）是怎样的？",
+      "intent_gold": "attribution",
+      "intent_pred": "attribution",
+      "intent_label": "归因分析",
+      "intent_ok": true,
+      "intent_method": "rule",
+      "gold_tables": [
+        "orders",
+        "order_items",
+        "customers"
+      ],
+      "v1_tables": [
+        "orders",
+        "order_items",
+        "customers"
+      ],
+      "v1_recall5": 1.0,
+      "v1_full5": true,
+      "v1_recall3": 1.0,
+      "v1_full3": true,
+      "v2_tables": [
+        "orders",
+        "order_items",
+        "customers"
+      ],
+      "v2_recall": 1.0,
+      "v2_full": true,
+      "v2_mode": "v2",
+      "v2_confirm_selected": [
+        "orders",
+        "order_items",
+        "customers"
+      ],
+      "v2_confirm_reason": "需州级销售额变化与贡献度",
+      "v2_confirm_model": "qwen-flash",
+      "v2_error": null,
+      "status": "ok",
+      "path": "attribution_analysis",
+      "exec_match": true,
+      "mismatch_reason": "ok",
+      "exec_match_relaxed": true,
+      "relaxed_reason": "ok",
+      "first_round_correct": true,
+      "repair_rounds": 0,
+      "attempt_errors": [],
+      "error_type": null,
+      "error_message": null,
+      "semantic_warnings": [],
+      "generated_sql": "WITH cur AS (\n    SELECT c.customer_state AS member, NULL AS label, SUM(oi.price) AS value\n    FROM orders o JOIN order_items oi ON oi.order_id = o.order_id JOIN customers c ON c.customer_id = o.customer_id\n    WHERE o.order_status = 'delivered' AND o.order_purchase_timestamp >= %s AND o.order_purchase_timestamp < %s\n    GROUP BY c.customer_state\n),\nbase AS (\n    SELECT c.customer_state AS member, NULL AS label, SUM(oi.price) AS value\n    FROM orders o JOIN order_items oi ON oi.order_id = o.order_id JOIN customers c ON c.customer_id = o.customer_id\n    WHERE o.order_status = 'delivered' AND o.order_purchase_timestamp >= %s AND o.order_purchase_timestamp < %s\n    GROUP BY c.customer_state\n),\njoined AS (\n    SELECT COALESCE(cur.member, base.member) AS member,\n           COALESCE(cur.label, base.label) AS label,\n           COALESCE(base.value, 0) AS previous_value,\n           COALESCE(cur.value, 0) AS current_value,\n           COALESCE(cur.value, 0) - COALESCE(base.value, 0) AS delta\n    FROM cur\n    FULL OUTER JOIN base ON cur.member = base.member\n)\nSELECT member,\n       label,\n       previous_value,\n       current_value,\n       delta,\n       SUM(delta) OVER () AS sum_delta,\n       COUNT(*) OVER () AS member_count\nFROM joined\nORDER BY ABS(delta) DESC, member",
+      "sql_explanation": "阶段 3 归因引擎按维度切片生成贡献分解 SQL（共 3 条，完整 SQL 与返回行数见 output.sqls / output.row_counts）",
+      "gold_sql": "WITH base AS (\n    SELECT c.customer_state AS state,\n           SUM(oi.price) FILTER (WHERE o.order_purchase_timestamp >= TIMESTAMP '2018-07-01 00:00:00'\n                                   AND o.order_purchase_timestamp <  TIMESTAMP '2018-08-01 00:00:00') AS jul_sales,\n           SUM(oi.price) FILTER (WHERE o.order_purchase_timestamp >= TIMESTAMP '2018-08-01 00:00:00'\n                                   AND o.order_purchase_timestamp <  TIMESTAMP '2018-09-01 00:00:00') AS aug_sales\n    FROM orders o\n    JOIN customers c ON c.customer_id = o.customer_id\n    JOIN order_items oi ON oi.order_id = o.order_id\n    WHERE o.order_status = 'delivered'\n      AND o.order_purchase_timestamp >= TIMESTAMP '2018-07-01 00:00:00'\n      AND o.order_purchase_timestamp <  TIMESTAMP '2018-09-01 00:00:00'\n    GROUP BY c.customer_state\n),\ndelta AS (\n    SELECT state, COALESCE(jul_sales, 0) AS jul_sales, COALESCE(aug_sales, 0) AS aug_sales,\n           COALESCE(aug_sales, 0) - COALESCE(jul_sales, 0) AS delta\n    FROM base\n)\nSELECT state,\n       ROUND(jul_sales, 2) AS previous_sales,\n       ROUND(aug_sales, 2) AS current_sales,\n       ROUND(delta, 2) AS delta,\n       ROUND(delta / NULLIF(SUM(delta) OVER (), 0) * 100, 2) AS contribution_pct\nFROM delta\nORDER BY ABS(delta) DESC, state\nLIMIT 10",
+      "gold_columns": [
+        "state",
+        "previous_sales",
+        "current_sales",
+        "delta",
+        "contribution_pct"
+      ],
+      "gen_columns": [
+        "state",
+        "previous_value",
+        "current_value",
+        "delta",
+        "contribution_pct"
+      ],
+      "gold_row_count": 10,
+      "gen_row_count": 10,
+      "gold_rows_preview": [
+        [
+          "SP",
+          321647.25,
+          387733.71,
+          66086.46,
+          -224.96
+        ],
+        [
+          "BA",
+          41869.01,
+          21113.85,
+          -20755.16,
+          70.65
+        ],
+        [
+          "ES",
+          30001.36,
+          16447.04,
+          -13554.32,
+          46.14
+        ],
+        [
+          "PE",
+          24359.04,
+          11648.23,
+          -12710.81,
+          43.27
+        ],
+        [
+          "PB",
+          15188.68,
+          7669.63,
+          -7519.05,
+          25.6
+        ]
+      ],
+      "gen_rows_preview": [
+        [
+          "SP",
+          321647.25,
+          387733.71,
+          66086.46,
+          -224.96
+        ],
+        [
+          "BA",
+          41869.01,
+          21113.85,
+          -20755.16,
+          70.65
+        ],
+        [
+          "ES",
+          30001.36,
+          16447.04,
+          -13554.32,
+          46.14
+        ],
+        [
+          "PE",
+          24359.04,
+          11648.23,
+          -12710.81,
+          43.27
+        ],
+        [
+          "PB",
+          15188.68,
+          7669.63,
+          -7519.05,
+          25.6
+        ]
+      ],
+      "latency_ms": 14117.9,
+      "timings_ms": {
+        "intent_ms": 0.0,
+        "retrieval_ms": 0.0,
+        "attribution_ms": 105.8,
+        "advice_ms": 11002.7,
+        "answer_ms": 11002.7,
+        "total_ms": 11108.6
+      }
+    }
+  ]
+}

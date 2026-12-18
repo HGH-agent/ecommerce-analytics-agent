@@ -1,0 +1,813 @@
+{
+  "generated_at": "2026-12-15T14:46:10+00:00",
+  "database": "biz_agent",
+  "table_count": 9,
+  "tables": [
+    {
+      "name": "orders",
+      "comment": "订单主表：记录每笔订单的状态及下单、审核、发货、签收、预计送达等关键时间节点。",
+      "row_count": 99441,
+      "primary_key": [
+        "order_id"
+      ],
+      "columns": [
+        {
+          "name": "order_id",
+          "type": "varchar(32)",
+          "nullable": false,
+          "default": null,
+          "comment": "订单唯一标识。",
+          "ordinal": 1
+        },
+        {
+          "name": "customer_id",
+          "type": "varchar(32)",
+          "nullable": false,
+          "default": null,
+          "comment": "下单客户标识，关联 customers.customer_id。",
+          "ordinal": 2
+        },
+        {
+          "name": "order_status",
+          "type": "varchar(20)",
+          "nullable": false,
+          "default": null,
+          "comment": "订单状态：delivered 已送达、shipped 已发货、canceled 已取消、unavailable 不可用、invoiced 已开票、processing 处理中、created 已创建、approved 已审核。",
+          "ordinal": 3
+        },
+        {
+          "name": "order_purchase_timestamp",
+          "type": "timestamp",
+          "nullable": false,
+          "default": null,
+          "comment": "客户下单时间。",
+          "ordinal": 4
+        },
+        {
+          "name": "order_approved_at",
+          "type": "timestamp",
+          "nullable": true,
+          "default": null,
+          "comment": "订单审核通过（支付确认）时间，未通过时为空。",
+          "ordinal": 5
+        },
+        {
+          "name": "order_delivered_carrier_date",
+          "type": "timestamp",
+          "nullable": true,
+          "default": null,
+          "comment": "订单交付给物流承运商的时间，未交付时为空。",
+          "ordinal": 6
+        },
+        {
+          "name": "order_delivered_customer_date",
+          "type": "timestamp",
+          "nullable": true,
+          "default": null,
+          "comment": "订单实际送达客户的时间，未送达时为空。",
+          "ordinal": 7
+        },
+        {
+          "name": "order_estimated_delivery_date",
+          "type": "timestamp",
+          "nullable": false,
+          "default": null,
+          "comment": "平台预计送达客户的日期。",
+          "ordinal": 8
+        }
+      ],
+      "foreign_keys": [
+        {
+          "name": "orders_customer_id_fkey",
+          "columns": [
+            "customer_id"
+          ],
+          "ref_table": "customers",
+          "ref_columns": [
+            "customer_id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "name": "idx_orders_customer_id",
+          "definition": "CREATE INDEX idx_orders_customer_id ON public.orders USING btree (customer_id)"
+        },
+        {
+          "name": "idx_orders_purchase_ts",
+          "definition": "CREATE INDEX idx_orders_purchase_ts ON public.orders USING btree (order_purchase_timestamp)"
+        },
+        {
+          "name": "idx_orders_status",
+          "definition": "CREATE INDEX idx_orders_status ON public.orders USING btree (order_status)"
+        },
+        {
+          "name": "orders_pkey",
+          "definition": "CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (order_id)"
+        }
+      ],
+      "enums": {
+        "order_status": [
+          "approved",
+          "canceled",
+          "created",
+          "delivered",
+          "invoiced",
+          "processing",
+          "shipped",
+          "unavailable"
+        ]
+      }
+    },
+    {
+      "name": "order_items",
+      "comment": "订单商品明细表：记录每笔订单包含的商品、卖家、单价、运费及发货时限。",
+      "row_count": 112650,
+      "primary_key": [
+        "order_id",
+        "order_item_id"
+      ],
+      "columns": [
+        {
+          "name": "order_id",
+          "type": "varchar(32)",
+          "nullable": false,
+          "default": null,
+          "comment": "所属订单标识，关联 orders.order_id。",
+          "ordinal": 1
+        },
+        {
+          "name": "order_item_id",
+          "type": "integer",
+          "nullable": false,
+          "default": null,
+          "comment": "同一订单内商品的序号（从 1 开始）。",
+          "ordinal": 2
+        },
+        {
+          "name": "product_id",
+          "type": "varchar(32)",
+          "nullable": false,
+          "default": null,
+          "comment": "商品标识，关联 products.product_id。",
+          "ordinal": 3
+        },
+        {
+          "name": "seller_id",
+          "type": "varchar(32)",
+          "nullable": false,
+          "default": null,
+          "comment": "卖家标识，关联 sellers.seller_id。",
+          "ordinal": 4
+        },
+        {
+          "name": "shipping_limit_date",
+          "type": "timestamp",
+          "nullable": false,
+          "default": null,
+          "comment": "卖家发货截止时间（须在此时间前交付承运商）。",
+          "ordinal": 5
+        },
+        {
+          "name": "price",
+          "type": "numeric(12,2)",
+          "nullable": false,
+          "default": null,
+          "comment": "商品单价（巴西雷亚尔）。",
+          "ordinal": 6
+        },
+        {
+          "name": "freight_value",
+          "type": "numeric(12,2)",
+          "nullable": false,
+          "default": null,
+          "comment": "该商品分摊的运费金额（巴西雷亚尔）。",
+          "ordinal": 7
+        }
+      ],
+      "foreign_keys": [
+        {
+          "name": "order_items_order_id_fkey",
+          "columns": [
+            "order_id"
+          ],
+          "ref_table": "orders",
+          "ref_columns": [
+            "order_id"
+          ]
+        },
+        {
+          "name": "order_items_product_id_fkey",
+          "columns": [
+            "product_id"
+          ],
+          "ref_table": "products",
+          "ref_columns": [
+            "product_id"
+          ]
+        },
+        {
+          "name": "order_items_seller_id_fkey",
+          "columns": [
+            "seller_id"
+          ],
+          "ref_table": "sellers",
+          "ref_columns": [
+            "seller_id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "name": "idx_order_items_product_id",
+          "definition": "CREATE INDEX idx_order_items_product_id ON public.order_items USING btree (product_id)"
+        },
+        {
+          "name": "idx_order_items_seller_id",
+          "definition": "CREATE INDEX idx_order_items_seller_id ON public.order_items USING btree (seller_id)"
+        },
+        {
+          "name": "order_items_pkey",
+          "definition": "CREATE UNIQUE INDEX order_items_pkey ON public.order_items USING btree (order_id, order_item_id)"
+        }
+      ],
+      "enums": {}
+    },
+    {
+      "name": "order_payments",
+      "comment": "订单支付明细表：记录每笔订单的支付方式、分期数和支付金额（一笔订单可有多条支付记录）。",
+      "row_count": 103886,
+      "primary_key": [
+        "order_id",
+        "payment_sequential"
+      ],
+      "columns": [
+        {
+          "name": "order_id",
+          "type": "varchar(32)",
+          "nullable": false,
+          "default": null,
+          "comment": "所属订单标识，关联 orders.order_id。",
+          "ordinal": 1
+        },
+        {
+          "name": "payment_sequential",
+          "type": "integer",
+          "nullable": false,
+          "default": null,
+          "comment": "同一订单内支付记录的序号（从 1 开始）。",
+          "ordinal": 2
+        },
+        {
+          "name": "payment_type",
+          "type": "varchar(20)",
+          "nullable": false,
+          "default": null,
+          "comment": "支付方式：credit_card 信用卡、boleto 银行票据、voucher 代金券、debit_card 借记卡、not_defined 未定义。",
+          "ordinal": 3
+        },
+        {
+          "name": "payment_installments",
+          "type": "integer",
+          "nullable": false,
+          "default": null,
+          "comment": "支付分期数（0 表示未分期或不适用）。",
+          "ordinal": 4
+        },
+        {
+          "name": "payment_value",
+          "type": "numeric(12,2)",
+          "nullable": false,
+          "default": null,
+          "comment": "该笔支付金额（巴西雷亚尔）。",
+          "ordinal": 5
+        }
+      ],
+      "foreign_keys": [
+        {
+          "name": "order_payments_order_id_fkey",
+          "columns": [
+            "order_id"
+          ],
+          "ref_table": "orders",
+          "ref_columns": [
+            "order_id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "name": "order_payments_pkey",
+          "definition": "CREATE UNIQUE INDEX order_payments_pkey ON public.order_payments USING btree (order_id, payment_sequential)"
+        }
+      ],
+      "enums": {
+        "payment_type": [
+          "boleto",
+          "credit_card",
+          "debit_card",
+          "not_defined",
+          "voucher"
+        ]
+      }
+    },
+    {
+      "name": "order_reviews",
+      "comment": "订单评价表：记录客户对订单的评分、评论标题与正文及评价时间。",
+      "row_count": 99224,
+      "primary_key": [
+        "review_id",
+        "order_id"
+      ],
+      "columns": [
+        {
+          "name": "review_id",
+          "type": "varchar(32)",
+          "nullable": false,
+          "default": null,
+          "comment": "评价标识；原始数据中同一 review_id 可能对应多个订单，与 order_id 联合唯一。",
+          "ordinal": 1
+        },
+        {
+          "name": "order_id",
+          "type": "varchar(32)",
+          "nullable": false,
+          "default": null,
+          "comment": "被评价的订单标识，关联 orders.order_id。",
+          "ordinal": 2
+        },
+        {
+          "name": "review_score",
+          "type": "smallint",
+          "nullable": false,
+          "default": null,
+          "comment": "客户评分，取值 1–5 分。",
+          "ordinal": 3
+        },
+        {
+          "name": "review_comment_title",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "comment": "评价标题，客户未填写时为空。",
+          "ordinal": 4
+        },
+        {
+          "name": "review_comment_message",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "comment": "评价正文，客户未填写时为空。",
+          "ordinal": 5
+        },
+        {
+          "name": "review_creation_date",
+          "type": "timestamp",
+          "nullable": false,
+          "default": null,
+          "comment": "评价创建（问卷发出）日期。",
+          "ordinal": 6
+        },
+        {
+          "name": "review_answer_timestamp",
+          "type": "timestamp",
+          "nullable": false,
+          "default": null,
+          "comment": "客户提交评价的时间。",
+          "ordinal": 7
+        }
+      ],
+      "foreign_keys": [
+        {
+          "name": "order_reviews_order_id_fkey",
+          "columns": [
+            "order_id"
+          ],
+          "ref_table": "orders",
+          "ref_columns": [
+            "order_id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "name": "idx_order_reviews_order_id",
+          "definition": "CREATE INDEX idx_order_reviews_order_id ON public.order_reviews USING btree (order_id)"
+        },
+        {
+          "name": "idx_order_reviews_score",
+          "definition": "CREATE INDEX idx_order_reviews_score ON public.order_reviews USING btree (review_score)"
+        },
+        {
+          "name": "order_reviews_pkey",
+          "definition": "CREATE UNIQUE INDEX order_reviews_pkey ON public.order_reviews USING btree (review_id, order_id)"
+        }
+      ],
+      "enums": {
+        "review_score": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+        ]
+      }
+    },
+    {
+      "name": "customers",
+      "comment": "客户表：记录订单级客户标识、真实客户标识及所在城市和州。",
+      "row_count": 99441,
+      "primary_key": [
+        "customer_id"
+      ],
+      "columns": [
+        {
+          "name": "customer_id",
+          "type": "varchar(32)",
+          "nullable": false,
+          "default": null,
+          "comment": "订单级客户唯一标识，每笔订单对应一个 customer_id。",
+          "ordinal": 1
+        },
+        {
+          "name": "customer_unique_id",
+          "type": "varchar(32)",
+          "nullable": false,
+          "default": null,
+          "comment": "客户真实身份标识，同一客户多次下单时该值相同。",
+          "ordinal": 2
+        },
+        {
+          "name": "customer_zip_code_prefix",
+          "type": "varchar(10)",
+          "nullable": false,
+          "default": null,
+          "comment": "客户收货地址邮编前 5 位。",
+          "ordinal": 3
+        },
+        {
+          "name": "customer_city",
+          "type": "varchar(100)",
+          "nullable": false,
+          "default": null,
+          "comment": "客户所在城市名称。",
+          "ordinal": 4
+        },
+        {
+          "name": "customer_state",
+          "type": "char(2)",
+          "nullable": false,
+          "default": null,
+          "comment": "客户所在州的两字母缩写（巴西州代码）。",
+          "ordinal": 5
+        }
+      ],
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "name": "customers_pkey",
+          "definition": "CREATE UNIQUE INDEX customers_pkey ON public.customers USING btree (customer_id)"
+        },
+        {
+          "name": "idx_customers_unique_id",
+          "definition": "CREATE INDEX idx_customers_unique_id ON public.customers USING btree (customer_unique_id)"
+        }
+      ],
+      "enums": {
+        "customer_state": [
+          "AC",
+          "AL",
+          "AM",
+          "AP",
+          "BA",
+          "CE",
+          "DF",
+          "ES",
+          "GO",
+          "MA",
+          "MG",
+          "MS",
+          "MT",
+          "PA",
+          "PB",
+          "PE",
+          "PI",
+          "PR",
+          "RJ",
+          "RN",
+          "RO",
+          "RR",
+          "RS",
+          "SC",
+          "SE",
+          "SP",
+          "TO"
+        ]
+      }
+    },
+    {
+      "name": "sellers",
+      "comment": "卖家表：记录平台卖家的所在地信息。",
+      "row_count": 3095,
+      "primary_key": [
+        "seller_id"
+      ],
+      "columns": [
+        {
+          "name": "seller_id",
+          "type": "varchar(32)",
+          "nullable": false,
+          "default": null,
+          "comment": "卖家唯一标识。",
+          "ordinal": 1
+        },
+        {
+          "name": "seller_zip_code_prefix",
+          "type": "varchar(10)",
+          "nullable": false,
+          "default": null,
+          "comment": "卖家所在地邮编前 5 位。",
+          "ordinal": 2
+        },
+        {
+          "name": "seller_city",
+          "type": "varchar(100)",
+          "nullable": false,
+          "default": null,
+          "comment": "卖家所在城市名称。",
+          "ordinal": 3
+        },
+        {
+          "name": "seller_state",
+          "type": "char(2)",
+          "nullable": false,
+          "default": null,
+          "comment": "卖家所在州的两字母缩写（巴西州代码）。",
+          "ordinal": 4
+        }
+      ],
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "name": "sellers_pkey",
+          "definition": "CREATE UNIQUE INDEX sellers_pkey ON public.sellers USING btree (seller_id)"
+        }
+      ],
+      "enums": {
+        "seller_state": [
+          "AC",
+          "AM",
+          "BA",
+          "CE",
+          "DF",
+          "ES",
+          "GO",
+          "MA",
+          "MG",
+          "MS",
+          "MT",
+          "PA",
+          "PB",
+          "PE",
+          "PI",
+          "PR",
+          "RJ",
+          "RN",
+          "RO",
+          "RS",
+          "SC",
+          "SE",
+          "SP"
+        ]
+      }
+    },
+    {
+      "name": "products",
+      "comment": "商品表：记录商品的品类、名称与描述长度、图片数量及重量尺寸等属性。",
+      "row_count": 32951,
+      "primary_key": [
+        "product_id"
+      ],
+      "columns": [
+        {
+          "name": "product_id",
+          "type": "varchar(32)",
+          "nullable": false,
+          "default": null,
+          "comment": "商品唯一标识。",
+          "ordinal": 1
+        },
+        {
+          "name": "product_category_name",
+          "type": "varchar(100)",
+          "nullable": true,
+          "default": null,
+          "comment": "商品品类名称（葡萄牙语）；原始数据中有 2 个品类未出现在翻译表中，故不建外键。",
+          "ordinal": 2
+        },
+        {
+          "name": "product_name_lenght",
+          "type": "integer",
+          "nullable": true,
+          "default": null,
+          "comment": "商品名称字符长度（原始列名拼写为 lenght，按原样保留）。",
+          "ordinal": 3
+        },
+        {
+          "name": "product_description_lenght",
+          "type": "integer",
+          "nullable": true,
+          "default": null,
+          "comment": "商品描述字符长度（原始列名拼写为 lenght，按原样保留）。",
+          "ordinal": 4
+        },
+        {
+          "name": "product_photos_qty",
+          "type": "integer",
+          "nullable": true,
+          "default": null,
+          "comment": "商品图片数量。",
+          "ordinal": 5
+        },
+        {
+          "name": "product_weight_g",
+          "type": "integer",
+          "nullable": true,
+          "default": null,
+          "comment": "商品重量（克）。",
+          "ordinal": 6
+        },
+        {
+          "name": "product_length_cm",
+          "type": "integer",
+          "nullable": true,
+          "default": null,
+          "comment": "商品长度（厘米）。",
+          "ordinal": 7
+        },
+        {
+          "name": "product_height_cm",
+          "type": "integer",
+          "nullable": true,
+          "default": null,
+          "comment": "商品高度（厘米）。",
+          "ordinal": 8
+        },
+        {
+          "name": "product_width_cm",
+          "type": "integer",
+          "nullable": true,
+          "default": null,
+          "comment": "商品宽度（厘米）。",
+          "ordinal": 9
+        }
+      ],
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "name": "idx_products_category",
+          "definition": "CREATE INDEX idx_products_category ON public.products USING btree (product_category_name)"
+        },
+        {
+          "name": "products_pkey",
+          "definition": "CREATE UNIQUE INDEX products_pkey ON public.products USING btree (product_id)"
+        }
+      ],
+      "enums": {}
+    },
+    {
+      "name": "geolocation",
+      "comment": "地理位置表：记录巴西邮编前缀对应的经纬度及城市、州（一个邮编前缀可能对应多条记录）。",
+      "row_count": 1000163,
+      "primary_key": [
+        "id"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "default": "nextval('geolocation_id_seq'::regclass)",
+          "comment": "代理主键（自增），仅用于唯一标识每一行，非原始 CSV 字段。",
+          "ordinal": 1
+        },
+        {
+          "name": "geolocation_zip_code_prefix",
+          "type": "varchar(10)",
+          "nullable": false,
+          "default": null,
+          "comment": "邮编前 5 位。",
+          "ordinal": 2
+        },
+        {
+          "name": "geolocation_lat",
+          "type": "double precision",
+          "nullable": false,
+          "default": null,
+          "comment": "纬度（保留原始值，未做异常值清洗）。",
+          "ordinal": 3
+        },
+        {
+          "name": "geolocation_lng",
+          "type": "double precision",
+          "nullable": false,
+          "default": null,
+          "comment": "经度（保留原始值，未做异常值清洗）。",
+          "ordinal": 4
+        },
+        {
+          "name": "geolocation_city",
+          "type": "varchar(100)",
+          "nullable": false,
+          "default": null,
+          "comment": "城市名称。",
+          "ordinal": 5
+        },
+        {
+          "name": "geolocation_state",
+          "type": "char(2)",
+          "nullable": false,
+          "default": null,
+          "comment": "州的两字母缩写（巴西州代码）。",
+          "ordinal": 6
+        }
+      ],
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "name": "geolocation_pkey",
+          "definition": "CREATE UNIQUE INDEX geolocation_pkey ON public.geolocation USING btree (id)"
+        },
+        {
+          "name": "idx_geolocation_zip",
+          "definition": "CREATE INDEX idx_geolocation_zip ON public.geolocation USING btree (geolocation_zip_code_prefix)"
+        }
+      ],
+      "enums": {
+        "geolocation_state": [
+          "AC",
+          "AL",
+          "AM",
+          "AP",
+          "BA",
+          "CE",
+          "DF",
+          "ES",
+          "GO",
+          "MA",
+          "MG",
+          "MS",
+          "MT",
+          "PA",
+          "PB",
+          "PE",
+          "PI",
+          "PR",
+          "RJ",
+          "RN",
+          "RO",
+          "RR",
+          "RS",
+          "SC",
+          "SE",
+          "SP",
+          "TO"
+        ]
+      }
+    },
+    {
+      "name": "category_translation",
+      "comment": "商品品类翻译表：将葡萄牙语品类名称映射为英文名称。",
+      "row_count": 71,
+      "primary_key": [
+        "product_category_name"
+      ],
+      "columns": [
+        {
+          "name": "product_category_name",
+          "type": "varchar(100)",
+          "nullable": false,
+          "default": null,
+          "comment": "商品品类名称（葡萄牙语原文）。",
+          "ordinal": 1
+        },
+        {
+          "name": "product_category_name_english",
+          "type": "varchar(100)",
+          "nullable": false,
+          "default": null,
+          "comment": "商品品类名称的英文翻译。",
+          "ordinal": 2
+        }
+      ],
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "name": "category_translation_pkey",
+          "definition": "CREATE UNIQUE INDEX category_translation_pkey ON public.category_translation USING btree (product_category_name)"
+        }
+      ],
+      "enums": {}
+    }
+  ]
+}

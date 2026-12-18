@@ -1,0 +1,416 @@
+{
+  "version": "1.0",
+  "updated_at": "2026-12-16",
+  "description": "问题 → 标准 SQL 示例库（28 条）。口径与 schema_docs/business_dictionary.json 一致；所有 SQL 均为只读 SELECT，并通过 scripts/check_examples.py 实测可执行。",
+  "examples": [
+    {
+      "id": "EX01",
+      "intent": "fact",
+      "question": "总销售额是多少？",
+      "tables": [
+        "orders",
+        "order_items"
+      ],
+      "metrics": [
+        "sales_amount"
+      ],
+      "sql": "SELECT ROUND(COALESCE(SUM(oi.price), 0), 2) AS sales_amount\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.order_id\nWHERE o.order_status = 'delivered'",
+      "notes": "销售额 = 有效订单商品价格之和，不含运费。"
+    },
+    {
+      "id": "EX02",
+      "intent": "fact",
+      "question": "总 GMV 是多少？",
+      "tables": [
+        "orders",
+        "order_items"
+      ],
+      "metrics": [
+        "gmv"
+      ],
+      "sql": "SELECT ROUND(COALESCE(SUM(oi.price + oi.freight_value), 0), 2) AS gmv\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.order_id\nWHERE o.order_status = 'delivered'",
+      "notes": "GMV = 有效订单 price + freight_value，含运费。"
+    },
+    {
+      "id": "EX03",
+      "intent": "fact",
+      "question": "有效订单量是多少？",
+      "tables": [
+        "orders"
+      ],
+      "metrics": [
+        "order_count"
+      ],
+      "sql": "SELECT COUNT(DISTINCT o.order_id) AS order_count\nFROM orders o\nWHERE o.order_status = 'delivered'",
+      "notes": "订单量按去重订单数统计。"
+    },
+    {
+      "id": "EX04",
+      "intent": "fact",
+      "question": "一共卖出了多少件商品（销量）？",
+      "tables": [
+        "orders",
+        "order_items"
+      ],
+      "metrics": [
+        "item_count"
+      ],
+      "sql": "SELECT COUNT(*) AS item_count\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.order_id\nWHERE o.order_status = 'delivered'",
+      "notes": "销量 = order_items 明细行数（每行 1 件）。"
+    },
+    {
+      "id": "EX05",
+      "intent": "fact",
+      "question": "客单价是多少？",
+      "tables": [
+        "orders",
+        "order_items"
+      ],
+      "metrics": [
+        "avg_order_value"
+      ],
+      "sql": "SELECT ROUND(SUM(oi.price + oi.freight_value) / NULLIF(COUNT(DISTINCT o.order_id), 0), 2) AS avg_order_value\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.order_id\nWHERE o.order_status = 'delivered'",
+      "notes": "客单价 = GMV ÷ 订单量。"
+    },
+    {
+      "id": "EX06",
+      "intent": "fact",
+      "question": "平均评分和差评率分别是多少？",
+      "tables": [
+        "orders",
+        "order_reviews"
+      ],
+      "metrics": [
+        "avg_review_score",
+        "bad_review_rate"
+      ],
+      "sql": "SELECT ROUND(AVG(r.review_score), 2) AS avg_review_score,\n       ROUND(COUNT(*) FILTER (WHERE r.review_score <= 2)::numeric / NULLIF(COUNT(*), 0) * 100, 2) AS bad_review_rate_pct\nFROM orders o\nJOIN order_reviews r ON r.order_id = o.order_id\nWHERE o.order_status = 'delivered'",
+      "notes": "差评 = 评分 ≤ 2；分母为评价条数。"
+    },
+    {
+      "id": "EX07",
+      "intent": "fact",
+      "question": "全部订单的取消率是多少？",
+      "tables": [
+        "orders"
+      ],
+      "metrics": [
+        "cancel_rate"
+      ],
+      "sql": "SELECT ROUND(COUNT(*) FILTER (WHERE order_status = 'canceled')::numeric / NULLIF(COUNT(*), 0) * 100, 2) AS cancel_rate_pct\nFROM orders",
+      "notes": "取消率分母为全部订单，不加 delivered 过滤。"
+    },
+    {
+      "id": "EX08",
+      "intent": "fact",
+      "question": "准时送达率和平均配送时长是多少？",
+      "tables": [
+        "orders"
+      ],
+      "metrics": [
+        "on_time_delivery_rate",
+        "avg_delivery_days"
+      ],
+      "sql": "SELECT ROUND(COUNT(*) FILTER (WHERE o.order_delivered_customer_date::date <= o.order_estimated_delivery_date::date)::numeric\n             / NULLIF(COUNT(*) FILTER (WHERE o.order_delivered_customer_date IS NOT NULL), 0) * 100, 2) AS on_time_rate_pct,\n       ROUND(AVG(EXTRACT(EPOCH FROM (o.order_delivered_customer_date - o.order_purchase_timestamp)) / 86400), 2) AS avg_delivery_days\nFROM orders o\nWHERE o.order_status = 'delivered'\n  AND o.order_delivered_customer_date IS NOT NULL",
+      "notes": "仅统计实际送达时间非空的已送达订单。"
+    },
+    {
+      "id": "EX09",
+      "intent": "fact",
+      "question": "运费总额和运费占比是多少？",
+      "tables": [
+        "orders",
+        "order_items"
+      ],
+      "metrics": [
+        "freight_total",
+        "freight_ratio"
+      ],
+      "sql": "SELECT ROUND(COALESCE(SUM(oi.freight_value), 0), 2) AS freight_total,\n       ROUND(SUM(oi.freight_value) / NULLIF(SUM(oi.price + oi.freight_value), 0) * 100, 2) AS freight_ratio_pct\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.order_id\nWHERE o.order_status = 'delivered'",
+      "notes": "运费占比分母为 GMV。"
+    },
+    {
+      "id": "EX10",
+      "intent": "fact",
+      "question": "上月销售额是多少？",
+      "tables": [
+        "orders",
+        "order_items"
+      ],
+      "metrics": [
+        "sales_amount"
+      ],
+      "sql": "WITH base AS (SELECT MAX(order_purchase_timestamp)::date AS d FROM orders WHERE order_status = 'delivered')\nSELECT ROUND(COALESCE(SUM(oi.price), 0), 2) AS sales_amount\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.order_id\nCROSS JOIN base b\nWHERE o.order_status = 'delivered'\n  AND o.order_purchase_timestamp >= date_trunc('month', b.d) - interval '1 month'\n  AND o.order_purchase_timestamp <  date_trunc('month', b.d)",
+      "notes": "上月 = 基准日所在自然月的上一个自然月。"
+    },
+    {
+      "id": "EX11",
+      "intent": "fact",
+      "question": "上周订单量是多少？",
+      "tables": [
+        "orders"
+      ],
+      "metrics": [
+        "order_count"
+      ],
+      "sql": "WITH base AS (SELECT MAX(order_purchase_timestamp)::date AS d FROM orders WHERE order_status = 'delivered')\nSELECT COUNT(DISTINCT o.order_id) AS order_count\nFROM orders o\nCROSS JOIN base b\nWHERE o.order_status = 'delivered'\n  AND o.order_purchase_timestamp >= date_trunc('week', b.d) - interval '7 days'\n  AND o.order_purchase_timestamp <  date_trunc('week', b.d)",
+      "notes": "上周 = 基准日所在自然周的上一周（周一至周日）。"
+    },
+    {
+      "id": "EX12",
+      "intent": "fact",
+      "question": "近30天 GMV 是多少？",
+      "tables": [
+        "orders",
+        "order_items"
+      ],
+      "metrics": [
+        "gmv"
+      ],
+      "sql": "WITH base AS (SELECT MAX(order_purchase_timestamp)::date AS d FROM orders WHERE order_status = 'delivered')\nSELECT ROUND(COALESCE(SUM(oi.price + oi.freight_value), 0), 2) AS gmv\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.order_id\nCROSS JOIN base b\nWHERE o.order_status = 'delivered'\n  AND o.order_purchase_timestamp >= b.d - interval '29 days'\n  AND o.order_purchase_timestamp <  b.d + interval '1 day'",
+      "notes": "近30天 = 含基准日在内的最近 30 个自然日。"
+    },
+    {
+      "id": "EX13",
+      "intent": "fact",
+      "question": "2018年8月各支付方式的支付金额和订单量是多少？",
+      "tables": [
+        "orders",
+        "order_payments"
+      ],
+      "metrics": [
+        "payment_amount",
+        "order_count"
+      ],
+      "sql": "SELECT p.payment_type,\n       ROUND(COALESCE(SUM(p.payment_value), 0), 2) AS payment_amount,\n       COUNT(DISTINCT o.order_id) AS order_count\nFROM orders o\nJOIN order_payments p ON p.order_id = o.order_id\nWHERE o.order_status = 'delivered'\n  AND o.order_purchase_timestamp >= TIMESTAMP '2018-08-01 00:00:00'\n  AND o.order_purchase_timestamp <  TIMESTAMP '2018-09-01 00:00:00'\nGROUP BY p.payment_type\nORDER BY payment_amount DESC, p.payment_type",
+      "notes": "支付方式维度来自 order_payments；订单量需 COUNT(DISTINCT)。"
+    },
+    {
+      "id": "EX14",
+      "intent": "fact",
+      "question": "2018年8月销售额最高的10个品类是哪些？",
+      "tables": [
+        "orders",
+        "order_items",
+        "products",
+        "category_translation"
+      ],
+      "metrics": [
+        "sales_amount"
+      ],
+      "sql": "SELECT COALESCE(t.product_category_name_english, p.product_category_name, 'unknown') AS category,\n       ROUND(SUM(oi.price), 2) AS sales_amount\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.order_id\nJOIN products p ON p.product_id = oi.product_id\nLEFT JOIN category_translation t ON t.product_category_name = p.product_category_name\nWHERE o.order_status = 'delivered'\n  AND o.order_purchase_timestamp >= TIMESTAMP '2018-08-01 00:00:00'\n  AND o.order_purchase_timestamp <  TIMESTAMP '2018-09-01 00:00:00'\nGROUP BY 1\nORDER BY sales_amount DESC, category\nLIMIT 10",
+      "notes": "品类名称用 COALESCE 回退；排序加 category 保证并列时结果稳定。"
+    },
+    {
+      "id": "EX15",
+      "intent": "fact",
+      "question": "订单量最多的10个客户州是哪些？",
+      "tables": [
+        "orders",
+        "customers"
+      ],
+      "metrics": [
+        "order_count"
+      ],
+      "sql": "SELECT c.customer_state,\n       COUNT(DISTINCT o.order_id) AS order_count\nFROM orders o\nJOIN customers c ON c.customer_id = o.customer_id\nWHERE o.order_status = 'delivered'\nGROUP BY c.customer_state\nORDER BY order_count DESC, c.customer_state\nLIMIT 10",
+      "notes": "客户地区用 customers.customer_state。"
+    },
+    {
+      "id": "EX16",
+      "intent": "fact",
+      "question": "评分最低的10个品类（评价数不少于50条）是哪些？",
+      "tables": [
+        "orders",
+        "order_reviews",
+        "order_items",
+        "products",
+        "category_translation"
+      ],
+      "metrics": [
+        "avg_review_score"
+      ],
+      "sql": "SELECT COALESCE(t.product_category_name_english, p.product_category_name, 'unknown') AS category,\n       ROUND(AVG(r.review_score), 2) AS avg_review_score,\n       COUNT(*) AS review_count\nFROM orders o\nJOIN order_reviews r ON r.order_id = o.order_id\nJOIN order_items oi ON oi.order_id = o.order_id\nJOIN products p ON p.product_id = oi.product_id\nLEFT JOIN category_translation t ON t.product_category_name = p.product_category_name\nWHERE o.order_status = 'delivered'\nGROUP BY 1\nHAVING COUNT(*) >= 50\nORDER BY avg_review_score ASC, category\nLIMIT 10",
+      "notes": "评分按评价条数统计；品类来自商品表。"
+    },
+    {
+      "id": "EX17",
+      "intent": "fact",
+      "question": "销售额最高的10个卖家是谁？",
+      "tables": [
+        "orders",
+        "order_items"
+      ],
+      "metrics": [
+        "sales_amount"
+      ],
+      "sql": "SELECT oi.seller_id,\n       ROUND(SUM(oi.price), 2) AS sales_amount\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.order_id\nWHERE o.order_status = 'delivered'\nGROUP BY oi.seller_id\nORDER BY sales_amount DESC, oi.seller_id\nLIMIT 10",
+      "notes": "卖家维度来自 order_items.seller_id。"
+    },
+    {
+      "id": "EX18",
+      "intent": "fact",
+      "question": "2018年8月各州的销售额前10名是哪些？",
+      "tables": [
+        "orders",
+        "customers",
+        "order_items"
+      ],
+      "metrics": [
+        "sales_amount"
+      ],
+      "sql": "SELECT c.customer_state,\n       ROUND(SUM(oi.price), 2) AS sales_amount\nFROM orders o\nJOIN customers c ON c.customer_id = o.customer_id\nJOIN order_items oi ON oi.order_id = o.order_id\nWHERE o.order_status = 'delivered'\n  AND o.order_purchase_timestamp >= TIMESTAMP '2018-08-01 00:00:00'\n  AND o.order_purchase_timestamp <  TIMESTAMP '2018-09-01 00:00:00'\nGROUP BY c.customer_state\nORDER BY sales_amount DESC, c.customer_state\nLIMIT 10",
+      "notes": "客户州维度用 customers.customer_state。"
+    },
+    {
+      "id": "EX19",
+      "intent": "fact",
+      "question": "2018年8月各支付方式的支付金额占比是多少？",
+      "tables": [
+        "orders",
+        "order_payments"
+      ],
+      "metrics": [
+        "payment_amount"
+      ],
+      "sql": "SELECT p.payment_type,\n       ROUND(SUM(p.payment_value), 2) AS payment_amount,\n       ROUND(SUM(p.payment_value) / NULLIF(SUM(SUM(p.payment_value)) OVER (), 0) * 100, 2) AS payment_share_pct\nFROM orders o\nJOIN order_payments p ON p.order_id = o.order_id\nWHERE o.order_status = 'delivered'\n  AND o.order_purchase_timestamp >= TIMESTAMP '2018-08-01 00:00:00'\n  AND o.order_purchase_timestamp <  TIMESTAMP '2018-09-01 00:00:00'\nGROUP BY p.payment_type\nORDER BY payment_amount DESC, p.payment_type",
+      "notes": "占比 = 该支付方式支付金额 / 全部支付金额 × 100。"
+    },
+    {
+      "id": "EX20",
+      "intent": "trend",
+      "question": "2018年各月订单量和销售额趋势如何？",
+      "tables": [
+        "orders",
+        "order_items"
+      ],
+      "metrics": [
+        "order_count",
+        "sales_amount"
+      ],
+      "sql": "SELECT date_trunc('month', o.order_purchase_timestamp)::date AS month,\n       COUNT(DISTINCT o.order_id) AS order_count,\n       ROUND(SUM(oi.price), 2) AS sales_amount\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.order_id\nWHERE o.order_status = 'delivered'\n  AND o.order_purchase_timestamp >= TIMESTAMP '2018-01-01 00:00:00'\n  AND o.order_purchase_timestamp <  TIMESTAMP '2019-01-01 00:00:00'\nGROUP BY 1\nORDER BY 1",
+      "notes": "按月聚合，date_trunc('month', ...) 作为月份。"
+    },
+    {
+      "id": "EX21",
+      "intent": "trend",
+      "question": "2017年1月到2018年8月每月销售额趋势如何？",
+      "tables": [
+        "orders",
+        "order_items"
+      ],
+      "metrics": [
+        "sales_amount"
+      ],
+      "sql": "SELECT date_trunc('month', o.order_purchase_timestamp)::date AS month,\n       ROUND(COALESCE(SUM(oi.price), 0), 2) AS sales_amount\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.order_id\nWHERE o.order_status = 'delivered'\n  AND o.order_purchase_timestamp >= TIMESTAMP '2017-01-01 00:00:00'\n  AND o.order_purchase_timestamp <  TIMESTAMP '2018-09-01 00:00:00'\nGROUP BY 1\nORDER BY 1",
+      "notes": "月度时间序列，按月份升序。"
+    },
+    {
+      "id": "EX22",
+      "intent": "trend",
+      "question": "2018年8月销售额环比增长了多少？",
+      "tables": [
+        "orders",
+        "order_items"
+      ],
+      "metrics": [
+        "sales_amount",
+        "period_over_period_growth"
+      ],
+      "sql": "WITH monthly AS (\n    SELECT date_trunc('month', o.order_purchase_timestamp)::date AS month,\n           SUM(oi.price) AS sales_amount\n    FROM orders o\n    JOIN order_items oi ON oi.order_id = o.order_id\n    WHERE o.order_status = 'delivered'\n      AND o.order_purchase_timestamp >= TIMESTAMP '2018-07-01 00:00:00'\n      AND o.order_purchase_timestamp <  TIMESTAMP '2018-09-01 00:00:00'\n    GROUP BY 1\n),\ncur AS (SELECT sales_amount FROM monthly WHERE month = DATE '2018-08-01'),\nprev AS (SELECT sales_amount FROM monthly WHERE month = DATE '2018-07-01')\nSELECT ROUND((SELECT sales_amount FROM cur), 2) AS current_sales,\n       ROUND((SELECT sales_amount FROM prev), 2) AS previous_sales,\n       ROUND(((SELECT sales_amount FROM cur) - (SELECT sales_amount FROM prev))\n             / NULLIF((SELECT sales_amount FROM prev), 0) * 100, 2) AS mom_pct",
+      "notes": "环比 = (本期 - 上期) / 上期 × 100%。"
+    },
+    {
+      "id": "EX23",
+      "intent": "trend",
+      "question": "2018年8月销售额同比变化是多少？",
+      "tables": [
+        "orders",
+        "order_items"
+      ],
+      "metrics": [
+        "sales_amount",
+        "year_over_year_growth"
+      ],
+      "sql": "WITH cur AS (\n    SELECT SUM(oi.price) AS v\n    FROM orders o\n    JOIN order_items oi ON oi.order_id = o.order_id\n    WHERE o.order_status = 'delivered'\n      AND o.order_purchase_timestamp >= TIMESTAMP '2018-08-01 00:00:00'\n      AND o.order_purchase_timestamp <  TIMESTAMP '2018-09-01 00:00:00'\n),\nly AS (\n    SELECT SUM(oi.price) AS v\n    FROM orders o\n    JOIN order_items oi ON oi.order_id = o.order_id\n    WHERE o.order_status = 'delivered'\n      AND o.order_purchase_timestamp >= TIMESTAMP '2017-08-01 00:00:00'\n      AND o.order_purchase_timestamp <  TIMESTAMP '2017-09-01 00:00:00'\n)\nSELECT ROUND(cur.v, 2) AS current_sales,\n       ROUND(ly.v, 2) AS last_year_sales,\n       ROUND((cur.v - ly.v) / NULLIF(ly.v, 0) * 100, 2) AS yoy_pct\nFROM cur CROSS JOIN ly",
+      "notes": "同比 = (本期 - 去年同期) / 去年同期 × 100%。"
+    },
+    {
+      "id": "EX24",
+      "intent": "trend",
+      "question": "2018年8月各品类销售额环比增长最快的前10个品类是哪些？",
+      "tables": [
+        "orders",
+        "order_items",
+        "products",
+        "category_translation"
+      ],
+      "metrics": [
+        "sales_amount",
+        "period_over_period_growth"
+      ],
+      "sql": "WITH cat_month AS (\n    SELECT COALESCE(t.product_category_name_english, p.product_category_name, 'unknown') AS category,\n           date_trunc('month', o.order_purchase_timestamp)::date AS month,\n           SUM(oi.price) AS sales_amount\n    FROM orders o\n    JOIN order_items oi ON oi.order_id = o.order_id\n    JOIN products p ON p.product_id = oi.product_id\n    LEFT JOIN category_translation t ON t.product_category_name = p.product_category_name\n    WHERE o.order_status = 'delivered'\n      AND o.order_purchase_timestamp >= TIMESTAMP '2018-07-01 00:00:00'\n      AND o.order_purchase_timestamp <  TIMESTAMP '2018-09-01 00:00:00'\n    GROUP BY 1, 2\n),\npivoted AS (\n    SELECT category,\n           COALESCE(SUM(sales_amount) FILTER (WHERE month = DATE '2018-07-01'), 0) AS jul_sales,\n           COALESCE(SUM(sales_amount) FILTER (WHERE month = DATE '2018-08-01'), 0) AS aug_sales\n    FROM cat_month\n    GROUP BY category\n)\nSELECT category,\n       ROUND(jul_sales, 2) AS previous_sales,\n       ROUND(aug_sales, 2) AS current_sales,\n       ROUND((aug_sales - jul_sales) / NULLIF(jul_sales, 0) * 100, 2) AS mom_pct\nFROM pivoted\nWHERE jul_sales > 0\nORDER BY mom_pct DESC, category\nLIMIT 10",
+      "notes": "各品类 2018-08 与 2018-07 对比，按环比降序。"
+    },
+    {
+      "id": "EX25",
+      "intent": "trend",
+      "question": "上周和前一周的订单量对比是多少？",
+      "tables": [
+        "orders"
+      ],
+      "metrics": [
+        "order_count"
+      ],
+      "sql": "WITH base AS (SELECT MAX(order_purchase_timestamp)::date AS d FROM orders WHERE order_status = 'delivered'),\nweeks AS (\n    SELECT o.order_id,\n           CASE WHEN o.order_purchase_timestamp >= date_trunc('week', b.d) - interval '7 days' THEN 'last_week'\n                WHEN o.order_purchase_timestamp >= date_trunc('week', b.d) - interval '14 days' THEN 'previous_week'\n           END AS period\n    FROM orders o\n    CROSS JOIN base b\n    WHERE o.order_status = 'delivered'\n      AND o.order_purchase_timestamp >= date_trunc('week', b.d) - interval '14 days'\n      AND o.order_purchase_timestamp <  date_trunc('week', b.d)\n)\nSELECT period, COUNT(DISTINCT order_id) AS order_count\nFROM weeks\nWHERE period IS NOT NULL\nGROUP BY period\nORDER BY period DESC",
+      "notes": "上周 = 基准日上一自然周；前一周 = 再上一自然周。"
+    },
+    {
+      "id": "EX26",
+      "intent": "trend",
+      "question": "近6个月每月的 GMV 和订单量是多少？",
+      "tables": [
+        "orders",
+        "order_items"
+      ],
+      "metrics": [
+        "gmv",
+        "order_count"
+      ],
+      "sql": "WITH base AS (SELECT MAX(order_purchase_timestamp)::date AS d FROM orders WHERE order_status = 'delivered')\nSELECT date_trunc('month', o.order_purchase_timestamp)::date AS month,\n       ROUND(SUM(oi.price + oi.freight_value), 2) AS gmv,\n       COUNT(DISTINCT o.order_id) AS order_count\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.order_id\nCROSS JOIN base b\nWHERE o.order_status = 'delivered'\n  AND o.order_purchase_timestamp >= date_trunc('month', b.d) - interval '5 months'\n  AND o.order_purchase_timestamp <  date_trunc('month', b.d) + interval '1 month'\nGROUP BY 1\nORDER BY 1",
+      "notes": "近6个月含基准日所在月及其前 5 个月。"
+    },
+    {
+      "id": "EX27",
+      "intent": "attribution",
+      "question": "2018年8月销售额相比7月的变化，主要是哪些品类造成的？",
+      "tables": [
+        "orders",
+        "order_items",
+        "products",
+        "category_translation"
+      ],
+      "metrics": [
+        "sales_amount",
+        "change_contribution"
+      ],
+      "sql": "WITH base AS (\n    SELECT COALESCE(t.product_category_name_english, p.product_category_name, 'unknown') AS category,\n           SUM(oi.price) FILTER (WHERE o.order_purchase_timestamp >= TIMESTAMP '2018-07-01 00:00:00'\n                                   AND o.order_purchase_timestamp <  TIMESTAMP '2018-08-01 00:00:00') AS jul_sales,\n           SUM(oi.price) FILTER (WHERE o.order_purchase_timestamp >= TIMESTAMP '2018-08-01 00:00:00'\n                                   AND o.order_purchase_timestamp <  TIMESTAMP '2018-09-01 00:00:00') AS aug_sales\n    FROM orders o\n    JOIN order_items oi ON oi.order_id = o.order_id\n    JOIN products p ON p.product_id = oi.product_id\n    LEFT JOIN category_translation t ON t.product_category_name = p.product_category_name\n    WHERE o.order_status = 'delivered'\n      AND o.order_purchase_timestamp >= TIMESTAMP '2018-07-01 00:00:00'\n      AND o.order_purchase_timestamp <  TIMESTAMP '2018-09-01 00:00:00'\n    GROUP BY 1\n),\ndelta AS (\n    SELECT category,\n           COALESCE(jul_sales, 0) AS jul_sales,\n           COALESCE(aug_sales, 0) AS aug_sales,\n           COALESCE(aug_sales, 0) - COALESCE(jul_sales, 0) AS delta\n    FROM base\n)\nSELECT category,\n       ROUND(jul_sales, 2) AS previous_sales,\n       ROUND(aug_sales, 2) AS current_sales,\n       ROUND(delta, 2) AS delta,\n       ROUND(delta / NULLIF(SUM(delta) OVER (), 0) * 100, 2) AS contribution_pct\nFROM delta\nORDER BY ABS(delta) DESC, category\nLIMIT 10",
+      "notes": "贡献度 = 成员 Δ ÷ 全部成员 Δ 之和 × 100%；窗口函数在 LIMIT 前计算。"
+    },
+    {
+      "id": "EX28",
+      "intent": "attribution",
+      "question": "2018年8月相比7月，各州的销售额变化贡献最大的是哪个州？",
+      "tables": [
+        "orders",
+        "order_items",
+        "customers"
+      ],
+      "metrics": [
+        "sales_amount",
+        "change_contribution"
+      ],
+      "sql": "WITH base AS (\n    SELECT c.customer_state AS state,\n           SUM(oi.price) FILTER (WHERE o.order_purchase_timestamp >= TIMESTAMP '2018-07-01 00:00:00'\n                                   AND o.order_purchase_timestamp <  TIMESTAMP '2018-08-01 00:00:00') AS jul_sales,\n           SUM(oi.price) FILTER (WHERE o.order_purchase_timestamp >= TIMESTAMP '2018-08-01 00:00:00'\n                                   AND o.order_purchase_timestamp <  TIMESTAMP '2018-09-01 00:00:00') AS aug_sales\n    FROM orders o\n    JOIN customers c ON c.customer_id = o.customer_id\n    JOIN order_items oi ON oi.order_id = o.order_id\n    WHERE o.order_status = 'delivered'\n      AND o.order_purchase_timestamp >= TIMESTAMP '2018-07-01 00:00:00'\n      AND o.order_purchase_timestamp <  TIMESTAMP '2018-09-01 00:00:00'\n    GROUP BY c.customer_state\n),\ndelta AS (\n    SELECT state,\n           COALESCE(jul_sales, 0) AS jul_sales,\n           COALESCE(aug_sales, 0) AS aug_sales,\n           COALESCE(aug_sales, 0) - COALESCE(jul_sales, 0) AS delta\n    FROM base\n)\nSELECT state,\n       ROUND(jul_sales, 2) AS previous_sales,\n       ROUND(aug_sales, 2) AS current_sales,\n       ROUND(delta, 2) AS delta,\n       ROUND(delta / NULLIF(SUM(delta) OVER (), 0) * 100, 2) AS contribution_pct\nFROM delta\nORDER BY ABS(delta) DESC, state\nLIMIT 10",
+      "notes": "按客户州拆分销售额变化量与贡献度。"
+    }
+  ]
+}

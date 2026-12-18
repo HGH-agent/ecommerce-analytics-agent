@@ -1,26 +1,24 @@
+# 密钥与本地配置（绝不提交）
+.env
+
+# 数据与运行产物
+data/raw/*.csv
+data/raw/*.zip
+logs/
+runs/
+*.db
+*.sqlite
+*.sqlite3
+
 # Python
-__pycache__/
-*.py[cod]
 .venv/
-venv/
-*.egg-info/
+__pycache__/
+*.pyc
 .pytest_cache/
 .ruff_cache/
 
-# 环境与密钥
-.env
-.env.*
-!.env.example
-
-# 数据与产物（data/dictionary.json 与 data/category_zh.csv 需要入库，只忽略原始 CSV）
-data/raw/
-build/
-reports/*.json
-*.db
-*.sqlite3
-
-# 编辑器 / 系统
-.idea/
-.vscode/
+# 系统与编辑器
 .DS_Store
 Thumbs.db
+.idea/
+.vscode/
